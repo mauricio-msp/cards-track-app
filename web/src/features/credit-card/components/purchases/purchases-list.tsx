@@ -1,4 +1,4 @@
-import { BanknoteX, CreditCard, Plus } from 'lucide-react'
+import { BanknoteX, CreditCard, Plus, SearchX } from 'lucide-react'
 import { useMemo } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -11,15 +11,24 @@ import {
   EmptyMedia,
   EmptyTitle,
 } from '@/components/ui/empty'
-
-import { PurchasesItem } from '@/features/credit-card/components/purchases/purchases-item'
 import { CreatePurchaseForm } from '@/features/credit-card/components/forms'
-import { useAnticipatePurchase, useCardPurchases, useDeletePurchase } from '@/features/credit-card/hooks'
+import { PurchasesItem } from '@/features/credit-card/components/purchases/purchases-item'
+import { PurchasesSearch } from '@/features/credit-card/components/purchases/purchases-search'
+import {
+  useAnticipatePurchase,
+  useCardPurchases,
+  useDeletePurchase,
+  useRevertAnticipation,
+} from '@/features/credit-card/hooks'
+import { filterPurchasesBySearch } from '@/features/credit-card/lib/filter-purchases'
+import { usePurchasesFilter } from '@/hooks/use-purchases-filter'
 
 export function PurchasesList({ cardId }: { cardId: string }) {
   const { mutateAsync: anticipatePurchaseFn } = useAnticipatePurchase(cardId)
   const { mutateAsync: deletePurchaseFn } = useDeletePurchase(cardId)
+  const { mutateAsync: revertAnticipationFn } = useRevertAnticipation(cardId)
 
+  const { search } = usePurchasesFilter()
   const { data } = useCardPurchases(cardId)
 
   const sortedPurchases = useMemo(
@@ -27,9 +36,17 @@ export function PurchasesList({ cardId }: { cardId: string }) {
     [data.purchases],
   )
 
+  const filteredPurchases = useMemo(
+    () => filterPurchasesBySearch(sortedPurchases, search),
+    [sortedPurchases, search],
+  )
+
+  const hasPurchases = sortedPurchases.length > 0
+  const noSearchResults = hasPurchases && filteredPurchases.length === 0
+
   return (
     <Card
-      data-few={sortedPurchases.length === 0}
+      data-few={filteredPurchases.length === 0}
       className="col-span-1 lg:col-span-2 xl:col-span-3 bg-background border-0 sm:bg-card sm:border py-0 sm:py-6 data-[few=true]:min-h-109"
     >
       <CardHeader className="px-0 sm:px-6">
@@ -42,19 +59,21 @@ export function PurchasesList({ cardId }: { cardId: string }) {
           incluindo compras únicas e parceladas. Clique com o botão direito em qualquer item para
           editar, antecipar parcelas ou excluir a despesa.
         </CardDescription>
+        <PurchasesSearch className="mt-2 sm:max-w-xs" />
       </CardHeader>
 
       <CardContent className="flex flex-col gap-4 sm:gap-2 px-0 sm:px-6">
-        {sortedPurchases.map(purchase => (
+        {filteredPurchases.map(purchase => (
           <PurchasesItem
             key={purchase.groupId}
             purchase={purchase}
             onAnticipate={anticipatePurchaseFn}
+            onRevertAnticipation={revertAnticipationFn}
             onDelete={deletePurchaseFn}
           />
         ))}
 
-        {sortedPurchases.length === 0 && (
+        {!hasPurchases && (
           <Empty className="px-2 py-8 border border-dashed">
             <EmptyHeader>
               <EmptyMedia variant="icon">
@@ -72,6 +91,20 @@ export function PurchasesList({ cardId }: { cardId: string }) {
                 </Button>
               </CreatePurchaseForm>
             </EmptyContent>
+          </Empty>
+        )}
+
+        {noSearchResults && (
+          <Empty className="px-2 py-8 border border-dashed">
+            <EmptyHeader>
+              <EmptyMedia variant="icon">
+                <SearchX />
+              </EmptyMedia>
+              <EmptyTitle>Nenhuma compra encontrada</EmptyTitle>
+              <EmptyDescription>
+                Nenhuma compra corresponde à sua busca. Ajuste ou limpe o termo.
+              </EmptyDescription>
+            </EmptyHeader>
           </Empty>
         )}
       </CardContent>

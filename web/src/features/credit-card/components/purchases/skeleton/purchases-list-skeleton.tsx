@@ -37,11 +37,13 @@ export function PurchasesListSkeleton() {
   return (
     <Card className="col-span-1 lg:col-span-2 xl:col-span-3 min-h-109">
       {/* Header */}
-      <CardHeader className="flex items-center justify-between">
+      <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <Skeleton className="size-5 rounded" />
           <Skeleton className="h-5 w-40" />
         </CardTitle>
+        {/* Search field placeholder (search lives in this card's header) */}
+        <Skeleton className="mt-2 h-9 w-full sm:max-w-xs" />
       </CardHeader>
 
       {/* Content */}

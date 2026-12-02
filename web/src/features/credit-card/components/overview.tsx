@@ -26,17 +26,19 @@ export function Overview() {
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
-      <div className="flex justify-end">
+      <div className="flex items-center justify-end gap-2">
         <PurchasesFilter />
       </div>
 
       <ScrollArea
-        type="auto"
         className="-mx-4 sm:mx-0"
         viewportClassName="px-4 scroll-px-4 lg:px-0 lg:scroll-px-0 snap-x snap-mandatory lg:snap-none"
       >
         <div className="flex lg:grid lg:grid-cols-4 gap-4 pb-3 lg:pb-0">
-          <div className="min-w-80 shrink-0 snap-start lg:col-span-3 *:h-full">
+          {/* Mobile carousel: slides sized to the screen so their content wraps (BUG-03);
+              the detail card keeps its natural height instead of stretching to its
+              neighbour and opening an empty gap (BUG-01) */}
+          <div className="w-[calc(100vw-3rem)] max-w-md shrink-0 snap-start lg:w-auto lg:max-w-none lg:col-span-3 lg:self-start">
             <QueryErrorResetBoundary>
               {({ reset }) => (
                 <ErrorBoundary
@@ -57,7 +59,7 @@ export function Overview() {
               )}
             </QueryErrorResetBoundary>
           </div>
-          <div className="min-w-80 shrink-0 snap-start lg:col-span-1 *:h-full">
+          <div className="w-[calc(100vw-3rem)] max-w-md shrink-0 snap-start lg:w-auto lg:max-w-none lg:col-span-1 *:h-full">
             <QueryErrorResetBoundary>
               {({ reset }) => (
                 <ErrorBoundary
