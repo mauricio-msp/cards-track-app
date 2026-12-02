@@ -1,7 +1,7 @@
 import { useSearch } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import { BadgePlus, BanknoteX, Dot, History, Zap } from 'lucide-react'
-import React, { Suspense, useMemo } from 'react'
+import React, { type ReactNode, Suspense, useMemo } from 'react'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
@@ -9,12 +9,14 @@ import { HiddenValue } from '@/components/ui/hidden-value'
 import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Competence } from '@/features/credit-card/components/competence'
+import { MemberFixedExpenseCard } from '@/features/fixed-expenses/components/member-fixed-expense-card'
+import { useMemberFixedExpenses } from '@/features/fixed-expenses/hooks/use-fixed-expenses'
 import { useMemberPurchases } from '@/features/member/hooks/use-member-purchases'
 import { usePublicMemberPurchases } from '@/features/member/hooks/use-public-member-purchases'
 import { MemberCoveragesDialog } from '@/features/member-coverages/components/member-coverages-dialog'
 import { MemberPaymentsDialog } from '@/features/member-payments/components/member-payments-dialog'
 import { useMemberPayments } from '@/features/member-payments/hooks/use-member-payments'
-import { cn, formatPrice, isPastPeriod } from '@/lib/utils'
+import { formatPrice, isPastPeriod } from '@/lib/utils'
 
 type PurchaseItemProps = {
   id: string
@@ -85,10 +87,8 @@ function PurchaseItem({ purchase }: { purchase: PurchaseItemProps }) {
     >
       <div className="flex items-center gap-2 min-w-0">
         <Tooltip>
-          <TooltipTrigger asChild>
-            <p ref={descRef} className="text-sm text-primary truncate">
-              {purchase.description}
-            </p>
+          <TooltipTrigger render={<p ref={descRef} className="text-sm text-primary truncate" />}>
+            {purchase.description}
           </TooltipTrigger>
           {isTruncated && <TooltipContent side="top">{purchase.description}</TooltipContent>}
         </Tooltip>
@@ -201,18 +201,21 @@ function PurchasesByCardView({
   cardsWithPurchases,
   isPublic = false,
   coverageParams,
+  extraCards = [],
 }: {
   memberId: string
   cardsWithPurchases: CardWithPurchases[]
   isPublic?: boolean
   coverageParams?: { cardId: string; month: number; year: number }
+  /** Cards rendered after the credit cards in the same carousel (e.g. fixed expenses). */
+  extraCards?: ReactNode[]
 }) {
   const sortedCards = useMemo(
     () => cardsWithPurchases.slice().sort((a, b) => a.card.dueDay - b.card.dueDay),
     [cardsWithPurchases],
   )
 
-  if (!cardsWithPurchases.length) {
+  if (!cardsWithPurchases.length && !extraCards.length) {
     return (
       <Empty className="px-2 py-4 border border-dashed md:p-4">
         <EmptyHeader>
@@ -230,12 +233,8 @@ function PurchasesByCardView({
 
   return (
     <ScrollArea
-      type="auto"
       className="flex-1 min-h-0 -mx-4 sm:mx-0"
-      viewportClassName={cn(
-        '[&>div]:h-full [&>div]:![display:unset]',
-        'px-4 scroll-px-4 lg:px-0 lg:scroll-px-0 snap-x snap-mandatory lg:snap-none',
-      )}
+      viewportClassName="px-4 scroll-px-4 lg:px-0 lg:scroll-px-0 snap-x snap-mandatory lg:snap-none"
     >
       <div className="flex h-full gap-4 pb-3 lg:pb-0 after:content-[''] after:block after:w-0.5 after:shrink-0 lg:after:hidden">
         {sortedCards.map(cwd => (
@@ -279,7 +278,7 @@ function PurchasesByCardView({
             </CardHeader>
 
             <CardContent className="flex-1 min-h-0 p-0">
-              <ScrollArea className="size-full" viewportClassName="[&>div]:![display:unset]">
+              <ScrollArea className="size-full">
                 <div className="px-4 py-4 w-full">
                   {cwd.purchases
                     .sort(
@@ -320,6 +319,7 @@ function PurchasesByCardView({
             </CardFooter>
           </Card>
         ))}
+        {extraCards}
       </div>
 
       <ScrollBar orientation="horizontal" />
@@ -328,6 +328,8 @@ function PurchasesByCardView({
 }
 
 export function PurchasesByCard({ memberId }: { memberId: string }) {
+  // Non-suspense and declared first: fetches in parallel and never blocks/breaks the card list
+  const { items: fixedExpenseItems } = useMemberFixedExpenses(memberId)
   const {
     data: { cardsWithPurchases },
   } = useMemberPurchases(memberId)
@@ -346,6 +348,12 @@ export function PurchasesByCard({ memberId }: { memberId: string }) {
       memberId={memberId}
       cardsWithPurchases={cardsWithPurchases}
       coverageParams={coverageParams}
+      extraCards={fixedExpenseItems.map(item => (
+        <MemberFixedExpenseCard
+          key={`${item.fixedExpenseId}-${item.installment.number}`}
+          item={item}
+        />
+      ))}
     />
   )
 }

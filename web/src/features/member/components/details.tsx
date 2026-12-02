@@ -3,8 +3,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { HiddenValue } from '@/components/ui/hidden-value'
 import { Separator } from '@/components/ui/separator'
+import { useMemberFixedExpenses } from '@/features/fixed-expenses/hooks/use-fixed-expenses'
 import { UpdateMemberForm } from '@/features/member/components/update-member-form'
 import { useMember, useMemberPurchases } from '@/features/member/hooks'
+import { buildSpendStats, FIXED_EXPENSE_COLOR } from '@/features/member/lib/build-spend-stats'
 import { creditCards } from '@/helpers/credit-cards'
 import { MONTHS } from '@/helpers/months'
 import { formatPrice } from '@/lib/utils'
@@ -18,30 +20,34 @@ export function Details({ memberId }: { memberId: string }) {
     data: { cardsWithPurchases },
   } = useMemberPurchases(memberId)
 
+  // Same query as the cards carousel (shared cache); non-suspense, so it never blocks the header
+  const { items: fixedExpenseItems } = useMemberFixedExpenses(memberId)
+
   const allPurchases = cardsWithPurchases.flatMap(cwd => cwd.purchases)
-  const totalAmount = allPurchases.reduce((total, p) => total + p.installmentsAmount, 0)
   const totalPurchasesCount = allPurchases.length
   const cardsCount = cardsWithPurchases.length
+  const fixedExpensesCount = fixedExpenseItems.length
 
   const firstCard = cardsWithPurchases[0]
   const competenceText = firstCard
     ? `${MONTHS[firstCard.card.targetMonth]}/${firstCard.card.targetYear}`
     : null
 
-  const cardStats = cardsWithPurchases
-    .map(cwd => {
-      const cardTotal = cwd.purchases.reduce((sum, p) => sum + p.installmentsAmount, 0)
-      const percentage = totalAmount > 0 ? Math.round((cardTotal / totalAmount) * 100) : 0
-      const brand = creditCards.find(cc => cc.name.toLowerCase() === cwd.card.name)
-      return {
-        name: cwd.card.name,
-        amount: cardTotal,
-        percentage,
-        color: brand?.color ?? '#888888',
-      }
-    })
-    .filter(s => s.percentage > 0)
-    .sort((a, b) => b.amount - a.amount)
+  const { total: totalAmount, stats: cardStats } = buildSpendStats([
+    ...cardsWithPurchases.map(cwd => ({
+      key: `card-${cwd.card.id}`,
+      name: cwd.card.name,
+      amount: cwd.purchases.reduce((sum, p) => sum + p.installmentsAmount, 0),
+      color: creditCards.find(cc => cc.name.toLowerCase() === cwd.card.name)?.color ?? '#888888',
+    })),
+    ...fixedExpenseItems.map(item => ({
+      key: `fixed-${item.fixedExpenseId}`,
+      name: item.name,
+      amount: item.installment.amount,
+      color: FIXED_EXPENSE_COLOR,
+    })),
+  ])
+  const totalLabel = fixedExpensesCount > 0 ? 'Total do mês' : 'Total de compras'
 
   return (
     <div className="border rounded-2xl p-4 bg-card flex flex-col gap-4">
@@ -77,6 +83,15 @@ export function Details({ memberId }: { memberId: string }) {
             <span>
               <strong className="text-foreground">{totalPurchasesCount}</strong> compras
             </span>
+            {fixedExpensesCount > 0 && (
+              <>
+                <Dot className="size-4 shrink-0" />
+                <span>
+                  <strong className="text-foreground">{fixedExpensesCount}</strong>{' '}
+                  {fixedExpensesCount === 1 ? 'despesa fixa' : 'despesas fixas'}
+                </span>
+              </>
+            )}
             {competenceText && (
               <>
                 <Dot className="size-4 shrink-0" />
@@ -93,7 +108,7 @@ export function Details({ memberId }: { memberId: string }) {
 
         <div className="hidden md:flex flex-col items-end shrink-0">
           <span className="text-xs text-muted-foreground uppercase tracking-wide font-medium">
-            Total de compras
+            {totalLabel}
           </span>
           <HiddenValue className="w-36 h-8 dark:bg-muted-foreground/20">
             <span className="text-2xl text-destructive font-semibold">
@@ -107,7 +122,7 @@ export function Details({ memberId }: { memberId: string }) {
 
       <div className="md:hidden flex flex-col gap-1">
         <span className="text-xs text-muted-foreground uppercase tracking-wide font-medium">
-          Total de compras
+          {totalLabel}
         </span>
         <HiddenValue className="w-48 h-12 dark:bg-muted-foreground/20">
           <span className="text-5xl text-destructive font-bold">
@@ -121,7 +136,7 @@ export function Details({ memberId }: { memberId: string }) {
           <div className="flex h-1.5 rounded-full overflow-hidden">
             {cardStats.map(stat => (
               <div
-                key={stat.name}
+                key={stat.key}
                 style={{ width: `${stat.percentage}%`, backgroundColor: stat.color }}
                 className="h-full"
               />
@@ -130,7 +145,7 @@ export function Details({ memberId }: { memberId: string }) {
 
           <div className="flex flex-wrap gap-x-4 gap-y-1.5">
             {cardStats.map(stat => (
-              <div key={stat.name} className="flex items-center gap-1.5 text-sm">
+              <div key={stat.key} className="flex items-center gap-1.5 text-sm">
                 <span
                   className="size-2.5 rounded-full shrink-0"
                   style={{ backgroundColor: stat.color }}
