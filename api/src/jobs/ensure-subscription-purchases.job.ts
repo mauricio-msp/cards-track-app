@@ -1,8 +1,10 @@
-import { and, eq, inArray } from 'drizzle-orm'
+import { and, eq, gte, inArray, lte } from 'drizzle-orm'
 import { uuidv7 } from 'uuidv7'
 import type { db as Db } from '@/db'
-import { cards, installments, invoices, purchaseMembers, purchases, subscriptions } from '@/db/schema'
-import { calculateInvoiceCompetence } from '@/utils/calculate-invoice-competence'
+import { findManualClosingsByCards, getOrCreateInvoice } from '@/db/queries/invoices'
+import { cards, installments, purchaseMembers, purchases, subscriptions } from '@/db/schema'
+import { toDateOnly } from '@/utils/invoice-dates'
+import { type ManualClosing, resolveInvoiceCompetence } from '@/utils/resolve-invoice-competence'
 
 type ActiveSubscription = {
   id: string
@@ -21,10 +23,50 @@ type SubscriptionWithMonth = {
   purchaseDateStr: string
 }
 
+/**
+ * One charge per active subscription for the current calendar month, dated on its
+ * billing day (clamped to the month length) and placed in the invoice that date
+ * belongs to — honoring the card's manual closings. A charge after the closing date
+ * goes to the next invoice instead of being skipped.
+ */
+export function planSubscriptionPurchases(
+  subs: ActiveSubscription[],
+  now: Date,
+  closingsByCard: Map<string, ManualClosing[]>,
+): SubscriptionWithMonth[] {
+  const year = now.getFullYear()
+  const month = now.getMonth()
+  const lastDayOfMonth = new Date(year, month + 1, 0).getDate()
+
+  return subs.map(sub => {
+    const purchaseDate = new Date(year, month, Math.min(sub.billingDay, lastDayOfMonth))
+    const { invoiceMonth, invoiceYear } = resolveInvoiceCompetence(
+      purchaseDate,
+      sub.card,
+      closingsByCard.get(sub.cardId) ?? [],
+    )
+    return { sub, invoiceMonth, invoiceYear, purchaseDateStr: toDateOnly(purchaseDate) }
+  })
+}
+
+/** Calendar month of `now` as inclusive `YYYY-MM-DD` bounds — one charge per subscription in it. */
+export function chargeWindow(now: Date): { start: string; end: string } {
+  return {
+    start: toDateOnly(new Date(now.getFullYear(), now.getMonth(), 1)),
+    end: toDateOnly(new Date(now.getFullYear(), now.getMonth() + 1, 0)),
+  }
+}
+
+/** Planned charges whose subscription has no purchase dated in the charge window yet. */
+export function selectMissingCharges(
+  planned: SubscriptionWithMonth[],
+  chargedSubIds: Set<string | null>,
+): SubscriptionWithMonth[] {
+  return planned.filter(p => !chargedSubIds.has(p.sub.id))
+}
+
 export async function ensureSubscriptionPurchases(db: typeof Db): Promise<void> {
   const now = new Date()
-  const currentMonth = now.getMonth()
-  const currentYear = now.getFullYear()
 
   // 1. Load all active subscriptions with card info in one query
   const activeSubs = await db
@@ -43,69 +85,42 @@ export async function ensureSubscriptionPurchases(db: typeof Db): Promise<void> 
 
   if (activeSubs.length === 0) return
 
-  // 2. Calculate billing month for each subscription, keep only current month
-  const subsForCurrentMonth: SubscriptionWithMonth[] = []
+  // 2. Plan this month's charge for each subscription (manual closings per card)
+  const cardIds = [...new Set(activeSubs.map(s => s.cardId))]
+  const closingsByCard = await findManualClosingsByCards(db, cardIds)
+  const planned = planSubscriptionPurchases(activeSubs, now, closingsByCard)
 
-  for (const sub of activeSubs) {
-    const lastDayOfMonth = new Date(currentYear, currentMonth + 1, 0).getDate()
-    const day = Math.min(sub.billingDay, lastDayOfMonth)
-    const purchaseDateStr = `${currentYear}-${String(currentMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`
-    const purchaseDate = new Date(`${purchaseDateStr}T00:00:00`)
-
-    const { invoiceMonth, invoiceYear } = calculateInvoiceCompetence(
-      purchaseDate,
-      sub.card.dueDay,
-      sub.card.closingOffsetDays,
-    )
-
-    if (invoiceMonth === currentMonth && invoiceYear === currentYear) {
-      subsForCurrentMonth.push({ sub, invoiceMonth, invoiceYear, purchaseDateStr })
-    }
-  }
-
-  if (subsForCurrentMonth.length === 0) return
-
-  // 3. Batch check which subscriptions already have purchases for this month
-  const subIds = subsForCurrentMonth.map(s => s.sub.id)
+  // 3. Batch check which subscriptions were already charged this calendar month
+  //    (dedup by charge date, independent of which invoice the charge landed in)
+  const { start, end } = chargeWindow(now)
 
   const existingPurchases = await db
     .select({ subscriptionId: purchases.subscriptionId })
     .from(purchases)
-    .innerJoin(
-      invoices,
+    .where(
       and(
-        eq(purchases.invoiceId, invoices.id),
-        eq(invoices.month, currentMonth),
-        eq(invoices.year, currentYear),
+        inArray(
+          purchases.subscriptionId,
+          planned.map(p => p.sub.id),
+        ),
+        gte(purchases.purchaseDate, start),
+        lte(purchases.purchaseDate, end),
       ),
     )
-    .where(inArray(purchases.subscriptionId, subIds))
 
-  const existingSubIds = new Set(existingPurchases.map(r => r.subscriptionId))
-
-  // 4. Create only for subscriptions that are missing a purchase
-  const subsToCreate = subsForCurrentMonth.filter(s => !existingSubIds.has(s.sub.id))
+  // 4. Create only for subscriptions that are missing a charge
+  const subsToCreate = selectMissingCharges(
+    planned,
+    new Set(existingPurchases.map(r => r.subscriptionId)),
+  )
 
   for (const { sub, invoiceMonth, invoiceYear, purchaseDateStr } of subsToCreate) {
-    let [invoice] = await db
-      .select()
-      .from(invoices)
-      .where(
-        and(
-          eq(invoices.cardId, sub.cardId),
-          eq(invoices.month, invoiceMonth),
-          eq(invoices.year, invoiceYear),
-        ),
-      )
-
-    if (!invoice) {
-      const dueDate = new Date(invoiceYear, invoiceMonth, sub.card.dueDay)
-      const [newInv] = await db
-        .insert(invoices)
-        .values({ cardId: sub.cardId, month: invoiceMonth, year: invoiceYear, dueDate })
-        .returning()
-      invoice = newInv
-    }
+    const invoice = await getOrCreateInvoice(db, {
+      cardId: sub.cardId,
+      month: invoiceMonth,
+      year: invoiceYear,
+      dueDay: sub.card.dueDay,
+    })
 
     const purchaseId = uuidv7()
     const [newPurchase] = await db

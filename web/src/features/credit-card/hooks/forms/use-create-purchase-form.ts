@@ -7,6 +7,7 @@ import { z } from 'zod'
 import type { ParsedPurchaseAI } from '@/features/credit-card/api/parse-purchase-with-ai'
 import { useParsePurchaseWithAI } from '@/features/credit-card/hooks/forms/use-parse-purchase-with-ai'
 import { useCreatePurchase } from '@/features/credit-card/hooks/purchases/use-create-purchase'
+import { buildPurchasePayload } from '@/features/credit-card/lib/build-purchase-payload'
 import type { Member } from '@/features/member/api/get-members'
 import { useMembers } from '@/features/member/hooks'
 import { formatValueToCents } from '@/lib/utils'
@@ -63,7 +64,12 @@ const defaultValues: Partial<CreatePurchaseFormValues> = {
   installmentsCount: 1,
 }
 
-export function useCreatePurchaseForm() {
+type UseCreatePurchaseFormOptions = {
+  /** Called after the purchase is saved (e.g. to close the dialog). */
+  onSuccess?: () => void
+}
+
+export function useCreatePurchaseForm({ onSuccess }: UseCreatePurchaseFormOptions = {}) {
   const { id: cardId } = useParams({ from: '/_app/credit-card/$id' })
   const { mutateAsync: createPurchaseFn, isPending } = useCreatePurchase(cardId)
   const {
@@ -74,6 +80,7 @@ export function useCreatePurchaseForm() {
   const [calendarOpen, setCalendarOpen] = React.useState(false)
   const [installmentsEnabled, setInstallmentsEnabled] = React.useState(false)
   const [isRecurring, setIsRecurring] = React.useState(false)
+  const [isLoan, setIsLoan] = React.useState(false)
   const [aiText, setAiText] = React.useState('')
   const [missingFields, setMissingFields] = React.useState<string[]>([])
   const [parsedFields, setParsedFields] = React.useState<ParsedPurchaseAI | null>(null)
@@ -106,8 +113,9 @@ export function useCreatePurchaseForm() {
   const selectedMembersForCombobox = membersStore.filter(m => currentMembersIds.includes(m.id))
 
   const totalAmountInCents = watchedMembers.reduce((sum, member) => {
-    const start = member.startInstallment
-    const end = member.endInstallment ?? installmentsCount
+    // Loans ignore per-member ranges: the payload is always installment × count.
+    const start = isLoan ? 1 : member.startInstallment
+    const end = isLoan ? installmentsCount : (member.endInstallment ?? installmentsCount)
     const installmentsInRange = Math.max(0, end - start + 1)
     const amountInCents = member.amount
       ? (formatValueToCents(member.amount) ?? 0) * installmentsInRange
@@ -116,8 +124,10 @@ export function useCreatePurchaseForm() {
   }, 0)
 
   function handleMembersChange(selected: Member[]) {
+    // A loan belongs to a single member: keep only the most recent pick.
+    const next = isLoan ? selected.slice(-1) : selected
     replace(
-      selected.map(m => {
+      next.map(m => {
         const existing = fields.find(f => f.id === m.id)
         return {
           id: m.id,
@@ -154,7 +164,9 @@ export function useCreatePurchaseForm() {
     }
 
     if (parsed.members && parsed.members.length > 0) {
-      const validMembers = parsed.members.filter(pm => membersStore.some(m => m.id === pm.id))
+      const known = parsed.members.filter(pm => membersStore.some(m => m.id === pm.id))
+      // A loan belongs to a single member.
+      const validMembers = isLoan ? known.slice(0, 1) : known
       if (validMembers.length > 0) {
         replace(
           validMembers.map(pm => ({
@@ -199,6 +211,7 @@ export function useCreatePurchaseForm() {
     form.clearErrors(['category', 'members'])
     setInstallmentsEnabled(false)
     setIsRecurring(false)
+    setIsLoan(false)
     setAiText('')
     setMissingFields([])
     setParsedFields(null)
@@ -208,9 +221,26 @@ export function useCreatePurchaseForm() {
   function handleSetIsRecurring(value: boolean) {
     setIsRecurring(value)
     if (value) {
+      setIsLoan(false)
       setInstallmentsEnabled(false)
       form.setValue('installmentsCount', 1)
     }
+  }
+
+  function handleSetInstallmentsEnabled(value: boolean) {
+    // A loan is always installment-based; the toggle cannot be turned off while it is on.
+    if (!value && isLoan) return
+    setInstallmentsEnabled(value)
+  }
+
+  function handleSetIsLoan(value: boolean) {
+    setIsLoan(value)
+    if (!value) return
+    setIsRecurring(false)
+    setInstallmentsEnabled(true)
+    // Loans are fixed per-installment values for one member over the whole term.
+    const [first] = form.getValues('members')
+    if (first) replace([{ ...first, startInstallment: 1, endInstallment: undefined }])
   }
 
   async function onSubmit({
@@ -221,30 +251,28 @@ export function useCreatePurchaseForm() {
     installmentsCount,
     billingDay,
   }: CreatePurchaseFormValues) {
-    await createPurchaseFn({
-      cardId,
-      members: members.map(member => ({
-        ...member,
-        amount: (formatValueToCents(member.amount) ?? 0) * installmentsCount,
-        startInstallment: member.startInstallment,
-        endInstallment: member.endInstallment || installmentsCount,
-      })),
-      category,
-      description,
-      purchaseDate: new Date(purchaseDate),
-      installmentsCount,
-      isRecurring,
-      billingDay: isRecurring ? billingDay : undefined,
-    })
+    try {
+      await createPurchaseFn(
+        buildPurchasePayload({
+          cardId,
+          description,
+          category,
+          purchaseDate,
+          installmentsCount,
+          members,
+          kind: isLoan ? 'loan' : 'purchase',
+          isRecurring,
+          billingDay,
+        }),
+      )
+    } catch {
+      // The mutation's onError already shows the server message; keep the form as is.
+      return
+    }
 
-    form.reset(defaultValues)
-    form.clearErrors(['category', 'members'])
-    setInstallmentsEnabled(false)
-    setIsRecurring(false)
-    setAiText('')
-    setMissingFields([])
-    setParsedFields(null)
-    setUnknownMemberNames([])
+    toast.success(isLoan ? 'Empréstimo adicionado.' : 'Despesa adicionada.')
+    resetAll()
+    onSuccess?.()
   }
 
   return {
@@ -261,7 +289,7 @@ export function useCreatePurchaseForm() {
 
     installments: {
       installmentsEnabled,
-      setInstallmentsEnabled,
+      setInstallmentsEnabled: handleSetInstallmentsEnabled,
       installmentsCount,
       totalAmountInCents,
     },
@@ -275,6 +303,11 @@ export function useCreatePurchaseForm() {
     recurring: {
       isRecurring,
       setIsRecurring: handleSetIsRecurring,
+    },
+
+    loan: {
+      isLoan,
+      setIsLoan: handleSetIsLoan,
     },
 
     ai: {

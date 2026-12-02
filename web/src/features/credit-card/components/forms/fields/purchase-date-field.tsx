@@ -12,6 +12,7 @@ type PurchaseDateFieldProps = {
   errors: FieldErrors<CreatePurchaseFormValues>
   calendarOpen: boolean
   setCalendarOpen: (open: boolean) => void
+  label?: string
 }
 
 export function PurchaseDateField({
@@ -19,19 +20,20 @@ export function PurchaseDateField({
   errors,
   calendarOpen,
   setCalendarOpen,
+  label = 'Data da compra',
 }: PurchaseDateFieldProps) {
   return (
     <Field data-invalid={!!errors.purchaseDate} className="gap-1">
-      <FieldLabel>Data da compra</FieldLabel>
+      <FieldLabel>{label}</FieldLabel>
       <Controller
         name="purchaseDate"
         control={control}
         render={({ field }) => (
           <Popover open={calendarOpen} onOpenChange={setCalendarOpen}>
-            <PopoverTrigger asChild>
-              <Button id="date" variant="outline" className="justify-start font-normal">
-                {field.value ? field.value.toLocaleDateString('pt-BR') : 'Selecione a data'}
-              </Button>
+            <PopoverTrigger
+              render={<Button id="date" variant="outline" className="justify-start font-normal" />}
+            >
+              {field.value ? field.value.toLocaleDateString('pt-BR') : 'Selecione a data'}
             </PopoverTrigger>
             <PopoverContent className="w-auto overflow-hidden p-0" align="start">
               <Calendar

@@ -20,6 +20,10 @@ export class ReconcileAnticipationsUseCase {
     let parcelasMovidas = 0
 
     for (const pm of pms) {
+      // A discounted anticipation reflects what the bank actually charged; it does
+      // not depend on the card's anticipation mode, so it is left untouched.
+      if (pm.hasDiscount) continue
+
       const anchors = await this.repo.getAnticipationAnchors(pm.id)
       if (anchors.length === 0) continue
 

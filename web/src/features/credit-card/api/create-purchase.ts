@@ -1,20 +1,9 @@
+import type { PurchasePayload } from '@/features/credit-card/lib/build-purchase-payload'
 import { apiRequest } from '@/lib/api-client'
 
-type CreatePurchaseRequest = {
-  cardId: string
-  members: Array<{
-    id: string
-    name: string
-    amount: number
-    startInstallment?: number
-    endInstallment?: number
-  }>
-  category: string
-  description: string
-  installmentsCount: number
-  purchaseDate: Date
+type CreatePurchaseRequest = Omit<PurchasePayload, 'kind' | 'isRecurring'> & {
+  kind?: PurchasePayload['kind']
   isRecurring?: boolean
-  billingDay?: number
 }
 
 export async function createPurchase({
@@ -26,6 +15,7 @@ export async function createPurchase({
   installmentsCount,
   isRecurring,
   billingDay,
+  kind,
 }: CreatePurchaseRequest) {
   await apiRequest('/api/purchases', {
     method: 'POST',
@@ -39,6 +29,7 @@ export async function createPurchase({
       installmentsCount,
       isRecurring,
       billingDay,
+      kind,
     }),
   })
 }

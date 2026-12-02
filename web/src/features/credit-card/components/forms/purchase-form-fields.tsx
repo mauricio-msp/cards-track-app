@@ -8,6 +8,7 @@ import { AiField } from '@/features/credit-card/components/forms/fields/ai-field
 import { CategoryField } from '@/features/credit-card/components/forms/fields/category-field'
 import { DescriptionField } from '@/features/credit-card/components/forms/fields/description-field'
 import { InstallmentsCard } from '@/features/credit-card/components/forms/fields/installments-card'
+import { LoanCard } from '@/features/credit-card/components/forms/fields/loan-card'
 import { MemberAmountsField } from '@/features/credit-card/components/forms/fields/member-amounts-field'
 import { MembersComboboxField } from '@/features/credit-card/components/forms/fields/members-combobox-field'
 import { PurchaseDateField } from '@/features/credit-card/components/forms/fields/purchase-date-field'
@@ -44,6 +45,11 @@ export type PurchaseFormFieldsProps = {
     isRecurring: boolean
     setIsRecurring: (value: boolean) => void
   }
+  /** Only the create form offers the loan option. */
+  loan?: {
+    isLoan: boolean
+    setIsLoan: (value: boolean) => void
+  }
   ai: {
     aiText: string
     setAiText: (v: string) => void
@@ -66,6 +72,7 @@ export function PurchaseFormFields({
   },
   members: { membersStore, selectedMembersForCombobox, handleMembersChange },
   recurring: { isRecurring, setIsRecurring },
+  loan,
   ai: {
     aiText,
     setAiText,
@@ -76,6 +83,8 @@ export function PurchaseFormFields({
     handleParsePurchase,
   },
 }: PurchaseFormFieldsProps) {
+  const isLoan = loan?.isLoan ?? false
+
   return (
     <div className="-mx-4 max-h-[80vh] overflow-y-auto px-4 py-3">
       <FieldGroup>
@@ -102,6 +111,7 @@ export function PurchaseFormFields({
             errors={errors}
             calendarOpen={calendarOpen}
             setCalendarOpen={setCalendarOpen}
+            label={isLoan ? 'Data da 1ª prestação' : undefined}
           />
           <CategoryField control={control} errors={errors} />
         </div>
@@ -124,6 +134,11 @@ export function PurchaseFormFields({
             errors={errors}
             isPending={isPending}
           />
+          {loan && (
+            <div className="col-span-2">
+              <LoanCard isLoan={loan.isLoan} setIsLoan={loan.setIsLoan} />
+            </div>
+          )}
         </div>
 
         <MembersComboboxField
@@ -139,6 +154,7 @@ export function PurchaseFormFields({
             register={register}
             errors={errors}
             isPending={isPending}
+            isLoan={isLoan}
           />
         )}
       </FieldGroup>
@@ -149,6 +165,7 @@ export function PurchaseFormFields({
         totalAmountInCents={totalAmountInCents}
         installmentsEnabled={installmentsEnabled}
         installmentsCount={installmentsCount}
+        isLoan={isLoan}
       />
     </div>
   )

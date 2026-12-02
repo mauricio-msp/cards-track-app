@@ -33,9 +33,37 @@ export class InvalidAnticipateInstallmentError extends Error {
   }
 }
 
+export class InvalidPaidAmountError extends Error {
+  constructor(message: string) {
+    super(message)
+    this.name = 'InvalidPaidAmountError'
+  }
+}
+
 export class CardDoesNotSupportAnticipationError extends Error {
   constructor() {
     super('Este cartão não permite antecipação de parcelas')
     this.name = 'CardDoesNotSupportAnticipationError'
+  }
+}
+
+export class NoAnticipatedInstallmentsError extends Error {
+  constructor() {
+    super('Esta compra não possui parcelas antecipadas')
+    this.name = 'NoAnticipatedInstallmentsError'
+  }
+}
+
+export class AnticipationInvoiceClosedError extends Error {
+  constructor() {
+    super('A fatura que recebeu as parcelas antecipadas já fechou')
+    this.name = 'AnticipationInvoiceClosedError'
+  }
+}
+
+export class AnticipatedInstallmentPaidError extends Error {
+  constructor() {
+    super('Há parcelas antecipadas já pagas; não é possível desfazer')
+    this.name = 'AnticipatedInstallmentPaidError'
   }
 }

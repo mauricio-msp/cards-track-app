@@ -1,5 +1,6 @@
+import type { DialogRootChangeEventDetails } from '@base-ui/react/dialog'
 import { Loader, PlusCircle } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { type ReactElement, useState } from 'react'
 
 import { Button } from '@/components/ui/button'
 import {
@@ -16,7 +17,17 @@ import {
 import { PurchaseFormFields } from '@/features/credit-card/components/forms/purchase-form-fields'
 import { useCreatePurchaseForm } from '@/features/credit-card/hooks'
 
-export function CreatePurchaseForm({ children }: { children: ReactNode }) {
+// Esc pressed inside a control whose popup is open (e.g. the members combobox) must
+// close only that popup - not the whole dialog, which would discard the form.
+/** Escape on a field whose popup is open (combobox, select) closes the popup, not the dialog. */
+function isEscapeFromOpenPopup(details: DialogRootChangeEventDetails) {
+  if (details.reason !== 'escape-key') return false
+  const target = details.event.target
+  return target instanceof HTMLElement && target.getAttribute('aria-expanded') === 'true'
+}
+
+export function CreatePurchaseForm({ children }: { children: ReactElement }) {
+  const [open, setOpen] = useState(false)
   const {
     form,
     fields,
@@ -27,8 +38,9 @@ export function CreatePurchaseForm({ children }: { children: ReactNode }) {
     installments,
     members,
     recurring,
+    loan,
     ai,
-  } = useCreatePurchaseForm()
+  } = useCreatePurchaseForm({ onSuccess: () => setOpen(false) })
 
   const {
     control,
@@ -37,10 +49,20 @@ export function CreatePurchaseForm({ children }: { children: ReactNode }) {
   } = form
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+    <Dialog
+      open={open}
+      onOpenChange={(next, details) => {
+        if (!next && isEscapeFromOpenPopup(details)) {
+          details.cancel()
+          return
+        }
+        setOpen(next)
+      }}
+      onOpenChangeComplete={next => !next && resetAll()}
+    >
+      <DialogTrigger render={children} />
 
-      <DialogContent className="sm:max-w-2xl gap-0" onCloseAutoFocus={resetAll}>
+      <DialogContent className="sm:max-w-2xl gap-0">
         <DialogHeader className="pb-2">
           <DialogTitle>Adicionar despesa</DialogTitle>
           <DialogDescription>
@@ -55,15 +77,14 @@ export function CreatePurchaseForm({ children }: { children: ReactNode }) {
             members={members}
             calendar={calendar}
             recurring={recurring}
+            loan={loan}
             installments={installments}
           />
         </form>
 
         <DialogFooter>
-          <DialogClose asChild>
-            <Button disabled={isPending} variant="outline">
-              Cancelar
-            </Button>
+          <DialogClose render={<Button disabled={isPending} variant="outline" />}>
+            Cancelar
           </DialogClose>
           <Button
             type="submit"

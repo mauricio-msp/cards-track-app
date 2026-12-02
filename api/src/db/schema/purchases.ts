@@ -1,8 +1,11 @@
-import { date, index, integer, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import { date, index, integer, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
 import { uuidv7 } from 'uuidv7'
 import { cards } from '@/db/schema/cards'
 import { invoices } from '@/db/schema/invoices'
 import { subscriptions } from '@/db/schema/subscriptions'
+
+export const purchaseKind = pgEnum('purchase_kind', ['purchase', 'loan'])
+export type PurchaseKind = (typeof purchaseKind.enumValues)[number]
 
 export const purchases = pgTable(
   'purchases',
@@ -28,6 +31,8 @@ export const purchases = pgTable(
     category: text('category'),
     purchaseDate: date('purchase_date').notNull(),
     installmentsCount: integer('installments_count').notNull(),
+    // 'loan' = card-billed personal loan: fixed installments, does not consume card limit
+    kind: purchaseKind('kind').notNull().default('purchase'),
 
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },

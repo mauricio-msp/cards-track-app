@@ -21,6 +21,8 @@ export const installments = pgTable(
 
     number: integer('number').notNull(),
     amount: integer('amount').notNull(),
+    // Full value before a discounted anticipation; null when amount was never discounted
+    originalAmount: integer('original_amount'),
 
     paidAt: timestamp('paid_at'),
     anticipatedAt: timestamp('anticipated_at'),

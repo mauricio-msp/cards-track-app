@@ -4,9 +4,11 @@ import {
   CreditCard,
   Dot,
   History,
+  Landmark,
   MoreVertical,
   RefreshCw,
   Trash2,
+  Undo2,
   Zap,
 } from 'lucide-react'
 import React from 'react'
@@ -41,14 +43,21 @@ import { Progress } from '@/components/ui/progress'
 import { Separator } from '@/components/ui/separator'
 import type { GetCardPurchasesItem } from '@/features/credit-card/api/get-card-purchases'
 import { UpdatePurchaseForm } from '@/features/credit-card/components/forms'
+import { AnticipateDialog } from '@/features/credit-card/components/purchases/anticipate-dialog'
 import { PurchaseActionsItems } from '@/features/credit-card/components/purchases/purchase-actions-items'
+import { getRevertSummary } from '@/features/credit-card/lib/anticipation-revert'
 import { cn, formatPrice } from '@/lib/utils'
 
 type Purchase = z.infer<typeof GetCardPurchasesItem>
 
 interface PurchasesItemProps {
   purchase: Purchase
-  onAnticipate: (args: { purchaseMemberId: string; anticipateCount: number }) => Promise<unknown>
+  onAnticipate: (args: {
+    purchaseMemberId: string
+    anticipateCount: number
+    paidAmount?: number
+  }) => Promise<unknown>
+  onRevertAnticipation: (args: { purchaseMemberId: string }) => Promise<unknown>
   onDelete: (purchaseMemberId: string) => Promise<unknown>
 }
 
@@ -59,12 +68,19 @@ type StatusBadge = {
   label: string
 }
 
-function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesItemProps) {
+function PurchasesItemComponent({
+  purchase,
+  onAnticipate,
+  onRevertAnticipation,
+  onDelete,
+}: PurchasesItemProps) {
   const [deleteOpen, setDeleteOpen] = React.useState(false)
   const [isDeleting, setIsDeleting] = React.useState(false)
   const [anticipateOpen, setAnticipateOpen] = React.useState(false)
   const [anticipatingCount, setAnticipaingCount] = React.useState(0)
   const [isAnticipating, setIsAnticipating] = React.useState(false)
+  const [revertOpen, setRevertOpen] = React.useState(false)
+  const [isReverting, setIsReverting] = React.useState(false)
   const [editOpen, setEditOpen] = React.useState(false)
 
   async function handleConfirmDelete() {
@@ -77,16 +93,31 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
     }
   }
 
-  async function handleConfirmAnticipate() {
+  async function handleConfirmAnticipate(paidAmount: number | undefined) {
     setIsAnticipating(true)
     try {
       await onAnticipate({
         purchaseMemberId: purchase.purchaseMemberId,
         anticipateCount: anticipatingCount,
+        paidAmount,
       })
       setAnticipateOpen(false)
+    } catch {
+      // Failure is surfaced by the mutation's error toast; keep the dialog open.
     } finally {
       setIsAnticipating(false)
+    }
+  }
+
+  async function handleConfirmRevert() {
+    setIsReverting(true)
+    try {
+      await onRevertAnticipation({ purchaseMemberId: purchase.purchaseMemberId })
+      setRevertOpen(false)
+    } catch {
+      // Blocked/failed revert is surfaced by the mutation's error toast; keep the dialog open.
+    } finally {
+      setIsReverting(false)
     }
   }
 
@@ -95,9 +126,40 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
     setAnticipateOpen(true)
   }
 
+  // A menu item that opens a dialog defers the opening until the menu has fully closed:
+  // the modal menu traps focus while mounted, so a dialog opened earlier cannot take
+  // focus (it falls to <body>). On close we skip the menu's focus restore and open the
+  // dialog, which then focuses its own content. Plain dismissals keep the default.
+  const pendingDialogRef = React.useRef<(() => void) | null>(null)
+  // Dialogs opened from the menu return focus here on close (the item that opened
+  // them is gone). Null when the purchase is complete (no actions button rendered).
+  const actionsButtonRef = React.useRef<HTMLButtonElement>(null)
+
+  function openFromMenu(open: () => void) {
+    pendingDialogRef.current = open
+  }
+
+  /** Menu final focus: opens the pending dialog instead of refocusing the trigger. */
+  function handleMenuFinalFocus() {
+    const open = pendingDialogRef.current
+    if (!open) return true
+    pendingDialogRef.current = null
+    open()
+    return false
+  }
+
+  const menuActions = {
+    onEdit: () => openFromMenu(() => setEditOpen(true)),
+    onSelectAnticipate: (count: number) => openFromMenu(() => handleSelectAnticipate(count)),
+    onRevertAnticipation: () => openFromMenu(() => setRevertOpen(true)),
+    onDelete: () => openFromMenu(() => setDeleteOpen(true)),
+  }
+
   const isAnticipated = !!purchase.anticipatedAt && (purchase.anticipatedInstallmentsCount ?? 0) > 0
 
-  const isComplete = purchase.remainingInstallments === 0
+  // A fully anticipated purchase has nothing left to bill but must keep its actions
+  // (e.g. "Desfazer antecipação") while the anticipation is still revertible.
+  const isComplete = purchase.remainingInstallments === 0 && !isAnticipated
 
   const progress = (purchase.elapsedInstallments * 100) / purchase.installmentsCount
 
@@ -113,8 +175,9 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
     0,
   )
 
-  const perInstallmentTotal = purchase.members.reduce(
-    (sum: number, member) => sum + member.perInstallmentAmount / 100,
+  // Cents, to match the API's anticipation amounts exactly.
+  const perInstallmentCents = purchase.members.reduce(
+    (sum: number, member) => sum + member.perInstallmentAmount,
     0,
   )
 
@@ -123,7 +186,16 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
     0,
   )
 
+  const revertSummary = getRevertSummary(purchase)
+
   const statusBadges: StatusBadge[] = [
+    {
+      show: purchase.kind === 'loan',
+      icon: Landmark,
+      label: 'Empréstimo',
+      className:
+        'gap-1 text-violet-600 bg-violet-100 dark:bg-violet-950/20 dark:text-violet-400 border border-violet-400',
+    },
     {
       show: isAnticipated,
       icon: Zap,
@@ -156,9 +228,8 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
 
   return (
     <>
-      <ContextMenu>
+      <ContextMenu disabled={isComplete}>
         <ContextMenuTrigger
-          disabled={isComplete}
           data-complete={isComplete}
           className={cn(
             'relative group py-4 bg-muted/30 rounded-xl border flex flex-wrap gap-x-4 gap-y-2 px-2 pr-12',
@@ -168,17 +239,24 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
         >
           {!isComplete && (
             <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  aria-label="Ações da despesa"
-                  className="absolute top-2 right-2 z-10 size-8 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100"
-                >
-                  <MoreVertical className="size-4" />
-                </Button>
+              <DropdownMenuTrigger
+                render={
+                  <Button
+                    ref={actionsButtonRef}
+                    variant="ghost"
+                    size="icon"
+                    aria-label="Ações da despesa"
+                    className="absolute top-2 right-2 z-10 size-8 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100"
+                  />
+                }
+              >
+                <MoreVertical className="size-4" />
               </DropdownMenuTrigger>
-              <DropdownMenuContent align="end" className="min-w-60">
+              <DropdownMenuContent
+                align="end"
+                className="min-w-60"
+                finalFocus={handleMenuFinalFocus}
+              >
                 <PurchaseActionsItems
                   components={{
                     Group: DropdownMenuGroup,
@@ -190,9 +268,8 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
                   }}
                   purchase={purchase}
                   isComplete={isComplete}
-                  onEdit={() => setEditOpen(true)}
-                  onSelectAnticipate={handleSelectAnticipate}
-                  onDelete={() => setDeleteOpen(true)}
+                  isAnticipated={isAnticipated}
+                  {...menuActions}
                 />
               </DropdownMenuContent>
             </DropdownMenu>
@@ -203,8 +280,9 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
           </div>
 
           <div className="flex flex-col flex-1 min-w-0">
-            <div className="flex items-center gap-2">
-              <p className="text-lg text-primary truncate">{purchase.description}</p>
+            {/* Badges wrap below the title on narrow screens so the description stays legible. */}
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
+              <p className="text-lg text-primary truncate max-w-full">{purchase.description}</p>
               {statusBadges
                 .filter(b => b.show)
                 .map(({ className, icon: Icon, label }) => (
@@ -261,6 +339,14 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
                       ? `Falta(m) ${purchase.remainingInstallments} parcela(s)`
                       : 'Última parcela'}
                 </span>
+                {isAnticipated && purchase.anticipationDiscount > 0 && (
+                  <span className="text-xs text-muted-foreground">
+                    · Antecipado com desconto de{' '}
+                    <HiddenValue placeholder="****">
+                      {formatPrice(purchase.anticipationDiscount / 100)}
+                    </HiddenValue>
+                  </span>
+                )}
               </div>
             )}
           </div>
@@ -293,7 +379,7 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
           </div>
         </ContextMenuTrigger>
 
-        <ContextMenuContent className="min-w-60">
+        <ContextMenuContent className="min-w-60" finalFocus={handleMenuFinalFocus}>
           <PurchaseActionsItems
             components={{
               Group: ContextMenuGroup,
@@ -305,14 +391,14 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
             }}
             purchase={purchase}
             isComplete={isComplete}
-            onEdit={() => setEditOpen(true)}
-            onSelectAnticipate={handleSelectAnticipate}
-            onDelete={() => setDeleteOpen(true)}
+            isAnticipated={isAnticipated}
+            {...menuActions}
           />
         </ContextMenuContent>
       </ContextMenu>
 
       <ActionAlertDialog
+        returnFocusRef={actionsButtonRef}
         open={deleteOpen}
         icon={<Trash2 />}
         title="Excluir despesa?"
@@ -335,29 +421,40 @@ function PurchasesItemComponent({ purchase, onAnticipate, onDelete }: PurchasesI
         onOpenChange={setDeleteOpen}
       />
 
-      <ActionAlertDialog
+      <AnticipateDialog
+        returnFocusRef={actionsButtonRef}
         open={anticipateOpen}
-        icon={<Zap />}
-        title="Antecipar parcelas?"
-        intent="warning"
+        onOpenChange={setAnticipateOpen}
+        description={purchase.description}
+        installments={anticipatingCount}
+        fullAmount={perInstallmentCents * anticipatingCount}
         isLoading={isAnticipating}
+        onConfirm={handleConfirmAnticipate}
+      />
+
+      <ActionAlertDialog
+        returnFocusRef={actionsButtonRef}
+        open={revertOpen}
+        icon={<Undo2 />}
+        title="Desfazer antecipação?"
+        intent="warning"
+        isLoading={isReverting}
         content={
           <div className="space-y-2">
             <div className="rounded-md border bg-muted/50 px-3 py-2 text-sm text-foreground">
               <p className="font-medium">{purchase.description}</p>
               <p className="text-xs text-muted-foreground">
-                {anticipatingCount}x parcela(s) ·{' '}
-                {formatPrice(perInstallmentTotal * anticipatingCount)}
+                {revertSummary.count}x parcela(s) · {formatPrice(revertSummary.amount)}
               </p>
             </div>
             <p>
-              As parcelas serão consolidadas em um único valor. Esta ação não pode ser desfeita.
+              As parcelas antecipadas voltarão para as faturas de origem e sairão da fatura atual.
             </p>
           </div>
         }
-        actionLabel="Antecipar"
-        onConfirm={() => handleConfirmAnticipate()}
-        onOpenChange={setAnticipateOpen}
+        actionLabel="Desfazer"
+        onConfirm={() => handleConfirmRevert()}
+        onOpenChange={setRevertOpen}
       />
 
       <UpdatePurchaseForm purchase={purchase} open={editOpen} onOpenChange={setEditOpen} />
