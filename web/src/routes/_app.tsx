@@ -82,8 +82,8 @@ function RouteComponent() {
                         {isLast ? (
                           <BreadcrumbPage>{crumb.label}</BreadcrumbPage>
                         ) : (
-                          <BreadcrumbLink asChild>
-                            <Link to={crumb.to}>{crumb.label}</Link>
+                          <BreadcrumbLink render={<Link to={crumb.to} />}>
+                            {crumb.label}
                           </BreadcrumbLink>
                         )}
                       </BreadcrumbItem>

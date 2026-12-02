@@ -9,7 +9,7 @@ import type { Member } from '@/features/member/api/get-members'
 import { useMembers } from '@/features/member/hooks'
 import { formatValueToCents } from '@/lib/utils'
 
-// Mesmo schema do create — ambos exigem os mesmos campos
+// Mesmo schema do create - ambos exigem os mesmos campos
 const UpdatePurchaseFormSchema = z.object({
   description: z.string().min(1, 'Descrição é obrigatória'),
   members: z
@@ -58,10 +58,14 @@ type Purchase = z.infer<typeof GetCardPurchasesItem>
 export function useUpdatePurchaseForm(purchase: Purchase) {
   const { id: cardId } = useParams({ from: '/_app/credit-card/$id' })
   const { mutateAsync: updatePurchaseFn, isPending } = useUpdatePurchase(cardId)
-  const { data: { members: membersStore } } = useMembers()
+  const {
+    data: { members: membersStore },
+  } = useMembers()
 
   const [calendarOpen, setCalendarOpen] = React.useState(false)
-  const [installmentsEnabled, setInstallmentsEnabled] = React.useState(purchase.installmentsCount > 1)
+  const [installmentsEnabled, setInstallmentsEnabled] = React.useState(
+    purchase.installmentsCount > 1,
+  )
 
   const form = useForm<UpdatePurchaseFormValues>({
     resolver: zodResolver(UpdatePurchaseFormSchema),

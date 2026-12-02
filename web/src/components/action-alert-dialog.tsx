@@ -46,6 +46,9 @@ interface ActionAlertDialogProps {
   mediaClassName?: string
   onConfirm: () => void
   onOpenChange: (open: boolean) => void
+  /** Element to focus on close - needed when the dialog was opened from a menu item
+   * that no longer exists, otherwise focus falls to <body>. */
+  returnFocusRef?: React.RefObject<HTMLElement | null>
 }
 
 export function ActionAlertDialog({
@@ -60,16 +63,21 @@ export function ActionAlertDialog({
   mediaClassName,
   onConfirm,
   onOpenChange,
+  returnFocusRef,
 }: ActionAlertDialogProps) {
   const { media, actionVariant } = alertIntentConfig[intent]
 
   return (
     <AlertDialog open={open} onOpenChange={onOpenChange}>
-      <AlertDialogContent size="sm">
+      <AlertDialogContent
+        size="sm"
+        // Focus a stable element when the trigger unmounts; default behavior otherwise
+        finalFocus={() => returnFocusRef?.current ?? true}
+      >
         <AlertDialogHeader>
           <AlertDialogMedia className={cn(media, mediaClassName)}>{icon}</AlertDialogMedia>
           <AlertDialogTitle>{title}</AlertDialogTitle>
-          <AlertDialogDescription asChild>{content}</AlertDialogDescription>
+          <AlertDialogDescription render={<div />}>{content}</AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel variant="outline">{cancelLabel}</AlertDialogCancel>

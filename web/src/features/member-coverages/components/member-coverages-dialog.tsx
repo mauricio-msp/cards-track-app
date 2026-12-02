@@ -57,23 +57,25 @@ export function MemberCoveragesDialog({
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-7 relative"
-          aria-label="Ver coberturas do membro"
-        >
-          <HandCoins className="size-4" />
-          <Suspense fallback={null}>
-            <CoveragesIndicator
-              cardId={cardId}
-              memberId={memberId}
-              targetMonth={targetMonth}
-              targetYear={targetYear}
-            />
-          </Suspense>
-        </Button>
+      <DialogTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7 relative"
+            aria-label="Ver coberturas do membro"
+          />
+        }
+      >
+        <HandCoins className="size-4" />
+        <Suspense fallback={null}>
+          <CoveragesIndicator
+            cardId={cardId}
+            memberId={memberId}
+            targetMonth={targetMonth}
+            targetYear={targetYear}
+          />
+        </Suspense>
       </DialogTrigger>
 
       <DialogContent className="max-w-xl">
@@ -92,13 +94,13 @@ export function MemberCoveragesDialog({
             <TabsTrigger
               value="add"
               disabled={isPast}
-              className="flex-1 dark:data-[state=active]:bg-background dark:data-[state=active]:border-background"
+              className="flex-1 dark:data-active:bg-background dark:data-active:border-background"
             >
               Registrar
             </TabsTrigger>
             <TabsTrigger
               value="history"
-              className="flex-1 dark:data-[state=active]:bg-background dark:data-[state=active]:border-background"
+              className="flex-1 dark:data-active:bg-background dark:data-active:border-background"
             >
               Histórico
             </TabsTrigger>

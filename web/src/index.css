@@ -3,6 +3,10 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* Base UI expõe orientação via data-orientation; os componentes shadcn (base) usam data-horizontal/data-vertical */
+@custom-variant data-horizontal (&[data-orientation="horizontal"]);
+@custom-variant data-vertical (&[data-orientation="vertical"]);
+
 @theme inline {
   --default-font-family: 'Inter', sans-serif;
 

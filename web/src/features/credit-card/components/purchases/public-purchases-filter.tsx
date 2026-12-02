@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { MONTHS } from '@/helpers/months'
+import { MONTH_ITEMS, MONTHS } from '@/helpers/months'
 import { useIsMobile } from '@/hooks/use-mobile'
 import { usePurchasesFilter } from '@/hooks/use-purchases-filter'
 
@@ -34,16 +34,14 @@ export function PublicPurchasesFilter() {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button variant="outline">
-          <Funnel />
-          {!isMobile && 'Filtros'}
-          {activeCount > 0 && (
-            <span className="h-4 w-4 rounded-full bg-destructive text-destructive-foreground text-[10px] font-medium flex items-center justify-center">
-              {activeCount}
-            </span>
-          )}
-        </Button>
+      <PopoverTrigger render={<Button variant="outline" />}>
+        <Funnel />
+        {!isMobile && 'Filtros'}
+        {activeCount > 0 && (
+          <span className="h-4 w-4 rounded-full bg-destructive text-destructive-foreground text-[10px] font-medium flex items-center justify-center">
+            {activeCount}
+          </span>
+        )}
       </PopoverTrigger>
       <PopoverContent align="end" className="max-w-60">
         <PopoverHeader>
@@ -53,11 +51,15 @@ export function PublicPurchasesFilter() {
 
         <div className="flex flex-col gap-4 mt-3">
           <div className="flex gap-1">
-            <Select value={month !== undefined ? month.toString() : ''} onValueChange={value => setMonth(Number(value))}>
+            <Select
+              items={MONTH_ITEMS}
+              value={month !== undefined ? month.toString() : null}
+              onValueChange={value => value !== null && setMonth(Number(value))}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Selecione um mês" />
               </SelectTrigger>
-              <SelectContent position="popper">
+              <SelectContent alignItemWithTrigger={false}>
                 <SelectGroup>
                   <SelectLabel>Meses</SelectLabel>
                   {MONTHS.map((m, index) => (
@@ -76,11 +78,14 @@ export function PublicPurchasesFilter() {
           </div>
 
           <div className="flex gap-1">
-            <Select value={year !== undefined ? year.toString() : ''} onValueChange={value => setYear(Number(value))}>
+            <Select
+              value={year !== undefined ? year.toString() : null}
+              onValueChange={value => value !== null && setYear(Number(value))}
+            >
               <SelectTrigger className="w-full">
                 <SelectValue placeholder="Selecione um ano" />
               </SelectTrigger>
-              <SelectContent position="popper">
+              <SelectContent alignItemWithTrigger={false}>
                 <SelectGroup>
                   <SelectLabel>Anos</SelectLabel>
                   {years.map(y => (

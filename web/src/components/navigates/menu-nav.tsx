@@ -23,11 +23,12 @@ export function MenuNav({
       <SidebarMenu>
         {items.map(item => (
           <SidebarMenuItem key={item.name}>
-            <SidebarMenuButton asChild>
-              <a href={item.url}>
-                <item.icon />
-                <span>{item.name}</span>
-              </a>
+            <SidebarMenuButton
+              // biome-ignore lint/a11y/useAnchorContent: the anchor receives the button children via render
+              render={<a href={item.url} />}
+            >
+              <item.icon />
+              <span>{item.name}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}

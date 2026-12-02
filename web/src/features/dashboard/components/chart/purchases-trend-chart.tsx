@@ -62,11 +62,11 @@ export function PurchasesTrendChart() {
           <CardDescription>Visualização das compras ao longo do tempo</CardDescription>
         </div>
 
-        <Select onValueChange={value => setYear(Number(value))}>
+        <Select onValueChange={value => value !== null && setYear(Number(value))}>
           <SelectTrigger className="w-full sm:w-auto">
             <SelectValue placeholder="Selecione um ano" />
           </SelectTrigger>
-          <SelectContent position="popper">
+          <SelectContent alignItemWithTrigger={false}>
             <SelectGroup>
               <SelectLabel>Anos</SelectLabel>
               {yearsToFilter.map(year => {

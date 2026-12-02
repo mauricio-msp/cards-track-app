@@ -1,5 +1,5 @@
 import { Loader, Save } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import { useState } from 'react'
 import { Controller } from 'react-hook-form'
 
@@ -27,6 +27,7 @@ import {
 } from '@/components/ui/select'
 import { ClosingOffsetDaysInput } from '@/features/credit-card/components/closing-offset-days-input'
 import { useUpdateCardForm } from '@/features/credit-card/hooks'
+import { ANTICIPATION_MODE_ITEMS } from '@/features/credit-card/lib/anticipation-modes'
 import { creditCards } from '@/helpers/credit-cards'
 
 type Card = {
@@ -40,7 +41,7 @@ type Card = {
 
 interface UpdateCardFormProps {
   card: Card
-  children: ReactNode
+  children: ReactElement
 }
 
 export function UpdateCardForm({ card, children }: UpdateCardFormProps) {
@@ -65,7 +66,7 @@ export function UpdateCardForm({ card, children }: UpdateCardFormProps) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogTrigger render={children} />
 
       <DialogContent className="sm:max-w-md">
         <form onSubmit={onSubmit} className="flex flex-col justify-end flex-1 gap-4">
@@ -130,15 +131,22 @@ export function UpdateCardForm({ card, children }: UpdateCardFormProps) {
                 name="anticipationMode"
                 control={control}
                 render={({ field }) => (
-                  <Select disabled={isPending} value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    items={ANTICIPATION_MODE_ITEMS}
+                    disabled={isPending}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione o modo" />
                     </SelectTrigger>
-                    <SelectContent position="popper">
+                    <SelectContent alignItemWithTrigger={false}>
                       <SelectGroup>
-                        <SelectItem value="none">Não antecipa</SelectItem>
-                        <SelectItem value="gap">Pula meses (ex.: Neon)</SelectItem>
-                        <SelectItem value="tail">Encurta o fim (ex.: Nubank)</SelectItem>
+                        {ANTICIPATION_MODE_ITEMS.map(item => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
@@ -152,10 +160,8 @@ export function UpdateCardForm({ card, children }: UpdateCardFormProps) {
           </FieldGroup>
 
           <DialogFooter>
-            <DialogClose asChild>
-              <Button disabled={isPending} variant="outline">
-                Cancelar
-              </Button>
+            <DialogClose render={<Button disabled={isPending} variant="outline" />}>
+              Cancelar
             </DialogClose>
             <Button type="submit" className="cursor-pointer" disabled={isPending}>
               {isPending ? <Loader className="size-4 animate-spin" /> : <Save className="size-4" />}

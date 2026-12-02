@@ -26,25 +26,31 @@ export function ChatSettings() {
 
   return (
     <Popover>
-      <PopoverTrigger asChild>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="size-7"
-          aria-label="Configurações do assistente"
-        >
-          <Settings2 className="size-3.5" />
-        </Button>
+      <PopoverTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="icon"
+            className="size-7"
+            aria-label="Configurações do assistente"
+          />
+        }
+      >
+        <Settings2 className="size-3.5" />
       </PopoverTrigger>
       <PopoverContent className="w-52 p-3" align="end">
         <div className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
             <span className="text-xs font-medium uppercase text-muted-foreground">Posição</span>
-            <Select value={position} onValueChange={v => setPosition(v as Position)}>
+            <Select
+              items={POSITIONS}
+              value={position}
+              onValueChange={v => setPosition(v as Position)}
+            >
               <SelectTrigger className="h-8 text-xs w-full">
                 <SelectValue />
               </SelectTrigger>
-              <SelectContent position="popper">
+              <SelectContent alignItemWithTrigger={false}>
                 {POSITIONS.map(p => (
                   <SelectItem key={p.value} value={p.value} className="text-xs">
                     {p.label}

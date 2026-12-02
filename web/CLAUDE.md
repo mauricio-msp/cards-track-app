@@ -1,6 +1,6 @@
 # Skills Configuration — web
 
-React 19, Vite, TanStack Router, TanStack Query, Tailwind CSS v4, Radix UI, Zod, react-hook-form, Zustand, Recharts, Biome.
+React 19, Vite, TanStack Router, TanStack Query, Tailwind CSS v4, **Base UI** (`@base-ui/react` — base dos componentes shadcn, **não mais Radix**), Zod, react-hook-form, Zustand, Recharts, Biome.
 
 ## Active Skills
 
@@ -22,6 +22,7 @@ React 19, Vite, TanStack Router, TanStack Query, Tailwind CSS v4, Radix UI, Zod,
 
 ## Stack-Specific Rules
 - UI components: always use shadcn/ui as base. Add via `pnpm dlx shadcn@latest add <component>`. Never build from scratch what shadcn covers.
+- **Primitive base = Base UI, não Radix.** Componentes shadcn usam `@base-ui/react` (campo `base` do `components.json`). Siga a API **base**, não a radix: composição via `render={<X/>}` (não `asChild`), `Select` com prop `items`, `ToggleGroup`/`Accordion` com `multiple` (não `type`), `Slider` aceita número escalar. Diferenças completas em [.agents/skills/shadcn/rules/base-vs-radix.md](../.agents/skills/shadcn/rules/base-vs-radix.md). Estilo `base-vega` no `components.json`; nenhuma dependência Radix resta. `Select` sem `items` mostra o valor cru no trigger — sempre passe `items` quando o rótulo difere do valor. `onCloseAutoFocus` → `finalFocus` (Popup) ou `onOpenChangeComplete` (Root); itens de menu usam `onClick` (não `onSelect`).
 - Router: TanStack Router (file-based). New routes → add file under `src/routes/`.
 - Data fetching: TanStack Query only. No direct fetch in components. All API calls go through query/mutation hooks.
 - Forms: react-hook-form + `@hookform/resolvers` + Zod schemas shared with api where possible.

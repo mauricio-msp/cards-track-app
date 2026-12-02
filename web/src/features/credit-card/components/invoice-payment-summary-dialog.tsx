@@ -21,8 +21,7 @@ function SummaryContent({ cardId }: { cardId: string }) {
   const { data } = useInvoicePaymentSummary(cardId)
 
   const totalAdvanced = data.members.reduce(
-    (sum, m) =>
-      sum + (data.isPastPeriod && m.isLate === null ? m.totalOwed : m.totalPaid),
+    (sum, m) => sum + (data.isPastPeriod && m.isLate === null ? m.totalOwed : m.totalPaid),
     0,
   )
   const invoiceRemaining = Math.max(data.invoiceTotal - totalAdvanced, 0)
@@ -204,11 +203,7 @@ export function InvoicePaymentSummaryDialog({
         </Suspense>
 
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" className="w-full">
-              Fechar
-            </Button>
-          </DialogClose>
+          <DialogClose render={<Button variant="outline" className="w-full" />}>Fechar</DialogClose>
         </DialogFooter>
       </DialogContent>
     </Dialog>

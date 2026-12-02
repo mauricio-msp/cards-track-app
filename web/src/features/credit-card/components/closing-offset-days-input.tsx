@@ -21,10 +21,17 @@ export function ClosingOffsetDaysInput({ error, ...inputProps }: ClosingOffsetDa
       <InputGroup>
         <InputGroupAddon>
           <Popover>
-            <PopoverTrigger asChild>
-              <InputGroupButton variant="secondary" size="icon-xs" type="button" className="rounded-full">
-                <Info className="size-3.5" />
-              </InputGroupButton>
+            <PopoverTrigger
+              render={
+                <InputGroupButton
+                  variant="secondary"
+                  size="icon-xs"
+                  type="button"
+                  className="rounded-full"
+                />
+              }
+            >
+              <Info className="size-3.5" />
             </PopoverTrigger>
             <PopoverContent align="start" className="flex flex-col gap-1 rounded-xl text-sm">
               <p className="font-medium">O que é offset de fechamento?</p>

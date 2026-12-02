@@ -1,5 +1,5 @@
 import { Loader, UserPlus } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import type { Control, UseFormRegister } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
@@ -21,7 +21,7 @@ import {
 } from '@/features/member/components/member-form-fields'
 import { useCreateMemberForm } from '@/features/member/hooks'
 
-export function CreateMemberForm({ children }: { children: ReactNode }) {
+export function CreateMemberForm({ children }: { children: ReactElement }) {
   const { form, isPending, onSubmit } = useCreateMemberForm()
   const {
     control,
@@ -30,10 +30,10 @@ export function CreateMemberForm({ children }: { children: ReactNode }) {
   } = form
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+    <Dialog onOpenChangeComplete={open => !open && form.reset()}>
+      <DialogTrigger render={children} />
 
-      <DialogContent className="sm:max-w-sm" onCloseAutoFocus={() => form.reset()}>
+      <DialogContent className="sm:max-w-sm">
         <form onSubmit={onSubmit} className="flex flex-col justify-end flex-1 gap-4">
           <DialogHeader>
             <DialogTitle>Adicionar membro</DialogTitle>
@@ -66,10 +66,8 @@ export function CreateMemberForm({ children }: { children: ReactNode }) {
           </FieldGroup>
 
           <DialogFooter>
-            <DialogClose asChild>
-              <Button disabled={isPending} variant="outline">
-                Cancelar
-              </Button>
+            <DialogClose render={<Button disabled={isPending} variant="outline" />}>
+              Cancelar
             </DialogClose>
             <Button type="submit" className="cursor-pointer" disabled={isPending}>
               {isPending ? (

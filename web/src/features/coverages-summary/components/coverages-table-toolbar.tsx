@@ -6,6 +6,7 @@ import {
   DropdownMenu,
   DropdownMenuCheckboxItem,
   DropdownMenuContent,
+  DropdownMenuGroup,
   DropdownMenuItem,
   DropdownMenuLabel,
   DropdownMenuSeparator,
@@ -71,84 +72,96 @@ export function CoveragesTableToolbar({
       </InputGroup>
 
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            data-active={!!statusFilter}
-            className={cn(statusFilter && 'border-primary text-primary bg-primary/5')}
-          >
-            {STATUS_OPTIONS.find(o => o.value === statusFilter)?.label ?? 'Status'}
-          </Button>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="outline"
+              data-active={!!statusFilter}
+              className={cn(statusFilter && 'border-primary text-primary bg-primary/5')}
+            />
+          }
+        >
+          {STATUS_OPTIONS.find(o => o.value === statusFilter)?.label ?? 'Status'}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-36">
-          <DropdownMenuLabel>Status</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => table.getColumn('settledAt')?.setFilterValue(undefined)}>
-            Todos
-            {!statusFilter && <Check className="size-4 ml-auto" />}
-          </DropdownMenuItem>
-          {STATUS_OPTIONS.map(opt => (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Status</DropdownMenuLabel>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
-              key={opt.value}
-              onClick={() => table.getColumn('settledAt')?.setFilterValue(opt.value)}
+              onClick={() => table.getColumn('settledAt')?.setFilterValue(undefined)}
             >
-              {opt.label}
-              {statusFilter === opt.value && <Check className="size-4 ml-auto" />}
+              Todos
+              {!statusFilter && <Check className="size-4 ml-auto" />}
             </DropdownMenuItem>
-          ))}
+            {STATUS_OPTIONS.map(opt => (
+              <DropdownMenuItem
+                key={opt.value}
+                onClick={() => table.getColumn('settledAt')?.setFilterValue(opt.value)}
+              >
+                {opt.label}
+                {statusFilter === opt.value && <Check className="size-4 ml-auto" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button
-            variant="outline"
-            data-active={!!cardFilter}
-            className={cn(cardFilter && 'border-primary text-primary bg-primary/5')}
-          >
-            {cardFilter ?? 'Cartão'}
-          </Button>
+        <DropdownMenuTrigger
+          render={
+            <Button
+              variant="outline"
+              data-active={!!cardFilter}
+              className={cn(cardFilter && 'border-primary text-primary bg-primary/5')}
+            />
+          }
+        >
+          {cardFilter ?? 'Cartão'}
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end" className="w-40">
-          <DropdownMenuLabel>Cartão</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          <DropdownMenuItem onClick={() => table.getColumn('cardName')?.setFilterValue(undefined)}>
-            Todos
-            {!cardFilter && <Check className="size-4 ml-auto" />}
-          </DropdownMenuItem>
-          {uniqueCards.map(card => (
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Cartão</DropdownMenuLabel>
+            <DropdownMenuSeparator />
             <DropdownMenuItem
-              key={card}
-              onClick={() => table.getColumn('cardName')?.setFilterValue(card)}
+              onClick={() => table.getColumn('cardName')?.setFilterValue(undefined)}
             >
-              {card}
-              {cardFilter === card && <Check className="size-4 ml-auto" />}
+              Todos
+              {!cardFilter && <Check className="size-4 ml-auto" />}
             </DropdownMenuItem>
-          ))}
+            {uniqueCards.map(card => (
+              <DropdownMenuItem
+                key={card}
+                onClick={() => table.getColumn('cardName')?.setFilterValue(card)}
+              >
+                {card}
+                {cardFilter === card && <Check className="size-4 ml-auto" />}
+              </DropdownMenuItem>
+            ))}
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
 
       <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="outline" className="px-2">
-            <Columns3 className="size-4" />
-          </Button>
+        <DropdownMenuTrigger render={<Button variant="outline" className="px-2" />}>
+          <Columns3 className="size-4" />
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Colunas</DropdownMenuLabel>
-          <DropdownMenuSeparator />
-          {table
-            .getAllColumns()
-            .filter(col => col.getCanHide())
-            .map(col => (
-              <DropdownMenuCheckboxItem
-                key={col.id}
-                checked={col.getIsVisible()}
-                onCheckedChange={value => col.toggleVisibility(value)}
-              >
-                {col.columnDef.meta?.label ?? col.id}
-              </DropdownMenuCheckboxItem>
-            ))}
+          <DropdownMenuGroup>
+            <DropdownMenuLabel>Colunas</DropdownMenuLabel>
+            <DropdownMenuSeparator />
+            {table
+              .getAllColumns()
+              .filter(col => col.getCanHide())
+              .map(col => (
+                <DropdownMenuCheckboxItem
+                  key={col.id}
+                  checked={col.getIsVisible()}
+                  onCheckedChange={value => col.toggleVisibility(value)}
+                >
+                  {col.columnDef.meta?.label ?? col.id}
+                </DropdownMenuCheckboxItem>
+              ))}
+          </DropdownMenuGroup>
         </DropdownMenuContent>
       </DropdownMenu>
     </div>

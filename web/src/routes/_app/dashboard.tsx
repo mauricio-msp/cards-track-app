@@ -65,7 +65,6 @@ function RouteComponent() {
       </PageHeader>
 
       <ScrollArea
-        type="auto"
         className="-mx-4 sm:mx-0"
         viewportClassName="px-4 scroll-px-4 lg:px-0 lg:scroll-px-0 snap-x snap-mandatory lg:snap-none"
       >

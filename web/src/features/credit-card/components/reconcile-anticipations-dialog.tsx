@@ -24,15 +24,17 @@ export function ReconcileAnticipationsDialog({ cardId }: { cardId: string }) {
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
-      <DialogTrigger asChild>
-        <Button
-          size="icon-xs"
-          variant="outline"
-          className="ml-2 cursor-pointer"
-          aria-label="Reconciliar antecipações"
-        >
-          <RefreshCw />
-        </Button>
+      <DialogTrigger
+        render={
+          <Button
+            size="icon-xs"
+            variant="outline"
+            className="ml-2 cursor-pointer"
+            aria-label="Reconciliar antecipações"
+          />
+        }
+      >
+        <RefreshCw />
       </DialogTrigger>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
@@ -44,10 +46,8 @@ export function ReconcileAnticipationsDialog({ cardId }: { cardId: string }) {
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <DialogClose asChild>
-            <Button variant="outline" disabled={isPending}>
-              Cancelar
-            </Button>
+          <DialogClose render={<Button variant="outline" disabled={isPending} />}>
+            Cancelar
           </DialogClose>
           <Button onClick={handleConfirm} disabled={isPending}>
             {isPending ? 'Reconciliando...' : 'Reconciliar'}

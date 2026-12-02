@@ -1,5 +1,5 @@
 import { Loader, Plus } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import { Controller } from 'react-hook-form'
 
 import { Button } from '@/components/ui/button'
@@ -26,9 +26,23 @@ import {
 } from '@/components/ui/select'
 import { ClosingOffsetDaysInput } from '@/features/credit-card/components/closing-offset-days-input'
 import { useCreateCardForm } from '@/features/credit-card/hooks'
+import { ANTICIPATION_MODE_ITEMS } from '@/features/credit-card/lib/anticipation-modes'
 import { creditCards } from '@/helpers/credit-cards'
 
-export function CreateCardForm({ children }: { children: ReactNode }) {
+const SORTED_CREDIT_CARDS = [...creditCards].sort((a, b) => a.name.localeCompare(b.name))
+
+/** value → label (icon + name) shown in the trigger */
+const CARD_NAME_ITEMS = Object.fromEntries(
+  SORTED_CREDIT_CARDS.map(c => [
+    c.name.toLowerCase(),
+    <span key={c.name} className="flex items-center gap-2">
+      {c.icon({})}
+      {c.name}
+    </span>,
+  ]),
+)
+
+export function CreateCardForm({ children }: { children: ReactElement }) {
   const { form, isPending, onSubmit } = useCreateCardForm()
   const {
     control,
@@ -39,10 +53,10 @@ export function CreateCardForm({ children }: { children: ReactNode }) {
   const { onChange: onLimitChange, ...limitRegister } = register('limit')
 
   return (
-    <Dialog>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+    <Dialog onOpenChangeComplete={open => !open && form.reset()}>
+      <DialogTrigger render={children} />
 
-      <DialogContent className="sm:max-w-md" onCloseAutoFocus={() => form.reset()}>
+      <DialogContent className="sm:max-w-md">
         <form onSubmit={onSubmit} className="flex flex-col justify-end flex-1 gap-4">
           <DialogHeader>
             <DialogTitle>Adicionar cartão de crédito</DialogTitle>
@@ -58,20 +72,23 @@ export function CreateCardForm({ children }: { children: ReactNode }) {
                 name="name"
                 control={control}
                 render={({ field }) => (
-                  <Select disabled={isPending} value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    items={CARD_NAME_ITEMS}
+                    disabled={isPending}
+                    value={field.value || null}
+                    onValueChange={value => field.onChange(value ?? '')}
+                  >
                     <SelectTrigger aria-invalid={!!errors.name}>
                       <SelectValue placeholder="Selecione um cartão de crédito" />
                     </SelectTrigger>
-                    <SelectContent position="popper">
+                    <SelectContent alignItemWithTrigger={false}>
                       <SelectGroup>
-                        {creditCards
-                          .sort((a, b) => a.name.localeCompare(b.name))
-                          .map(c => (
-                            <SelectItem key={c.name} value={c.name.toLowerCase()}>
-                              {c.icon({})}
-                              {c.name}
-                            </SelectItem>
-                          ))}
+                        {SORTED_CREDIT_CARDS.map(c => (
+                          <SelectItem key={c.name} value={c.name.toLowerCase()}>
+                            {c.icon({})}
+                            {c.name}
+                          </SelectItem>
+                        ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
@@ -120,15 +137,22 @@ export function CreateCardForm({ children }: { children: ReactNode }) {
                 name="anticipationMode"
                 control={control}
                 render={({ field }) => (
-                  <Select disabled={isPending} value={field.value} onValueChange={field.onChange}>
+                  <Select
+                    items={ANTICIPATION_MODE_ITEMS}
+                    disabled={isPending}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  >
                     <SelectTrigger>
                       <SelectValue placeholder="Selecione o modo" />
                     </SelectTrigger>
-                    <SelectContent position="popper">
+                    <SelectContent alignItemWithTrigger={false}>
                       <SelectGroup>
-                        <SelectItem value="none">Não antecipa</SelectItem>
-                        <SelectItem value="gap">Pula meses (ex.: Neon)</SelectItem>
-                        <SelectItem value="tail">Encurta o fim (ex.: Nubank)</SelectItem>
+                        {ANTICIPATION_MODE_ITEMS.map(item => (
+                          <SelectItem key={item.value} value={item.value}>
+                            {item.label}
+                          </SelectItem>
+                        ))}
                       </SelectGroup>
                     </SelectContent>
                   </Select>
@@ -142,10 +166,8 @@ export function CreateCardForm({ children }: { children: ReactNode }) {
           </FieldGroup>
 
           <DialogFooter>
-            <DialogClose asChild>
-              <Button disabled={isPending} variant="outline">
-                Cancelar
-              </Button>
+            <DialogClose render={<Button disabled={isPending} variant="outline" />}>
+              Cancelar
             </DialogClose>
             <Button type="submit" className="cursor-pointer" disabled={isPending}>
               {isPending ? <Loader className="size-4 animate-spin" /> : <Plus className="size-4" />}

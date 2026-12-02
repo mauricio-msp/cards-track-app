@@ -1,5 +1,5 @@
 import { Loader, Save } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import type { z } from 'zod'
 
 import { Button } from '@/components/ui/button'
@@ -21,12 +21,17 @@ type Purchase = z.infer<typeof GetCardPurchasesItem>
 
 interface UpdatePurchaseFormProps {
   purchase: Purchase
-  children?: ReactNode
+  children?: ReactElement
   open?: boolean
   onOpenChange?: (open: boolean) => void
 }
 
-export function UpdatePurchaseForm({ purchase, children, open, onOpenChange }: UpdatePurchaseFormProps) {
+export function UpdatePurchaseForm({
+  purchase,
+  children,
+  open,
+  onOpenChange,
+}: UpdatePurchaseFormProps) {
   const {
     form,
     fields,
@@ -49,10 +54,14 @@ export function UpdatePurchaseForm({ purchase, children, open, onOpenChange }: U
   } = form
 
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      {children ? <DialogTrigger asChild>{children}</DialogTrigger> : null}
+    <Dialog
+      onOpenChangeComplete={open => !open && form.reset()}
+      open={open}
+      onOpenChange={onOpenChange}
+    >
+      {children ? <DialogTrigger render={children} /> : null}
 
-      <DialogContent className="sm:max-w-xl" onCloseAutoFocus={() => form.reset()}>
+      <DialogContent className="sm:max-w-xl">
         <form onSubmit={onSubmit} className="flex flex-col justify-end flex-1 gap-4">
           <DialogHeader>
             <DialogTitle>Editar despesa</DialogTitle>
@@ -76,10 +85,8 @@ export function UpdatePurchaseForm({ purchase, children, open, onOpenChange }: U
           />
 
           <DialogFooter>
-            <DialogClose asChild>
-              <Button disabled={isPending} variant="outline">
-                Cancelar
-              </Button>
+            <DialogClose render={<Button disabled={isPending} variant="outline" />}>
+              Cancelar
             </DialogClose>
             <Button type="submit" className="cursor-pointer" disabled={isPending}>
               {isPending ? <Loader className="size-4 animate-spin" /> : <Save className="size-4" />}

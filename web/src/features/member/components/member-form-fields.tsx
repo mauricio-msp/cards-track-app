@@ -34,16 +34,14 @@ export function MemberFormFields({ control, errors, isPending }: MemberFormField
           control={control}
           render={({ field }) => (
             <Select
-              value={field.value}
+              value={field.value || null}
               disabled={isPending || field.value === 'Titular'}
-              onValueChange={field.onChange}
+              onValueChange={value => field.onChange(value ?? '')}
             >
               <SelectTrigger aria-invalid={!!errors.relationship}>
-                <SelectValue placeholder="Selecione um relacionamento">
-                  {field.value || undefined}
-                </SelectValue>
+                <SelectValue placeholder="Selecione um relacionamento" />
               </SelectTrigger>
-              <SelectContent position="popper">
+              <SelectContent alignItemWithTrigger={false}>
                 <SelectGroup>
                   {RELATIONSHIPS.map(relation => (
                     <SelectItem key={relation} value={relation}>

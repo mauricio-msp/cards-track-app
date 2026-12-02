@@ -188,10 +188,8 @@ export function SubscriptionsCard() {
           )}
 
           <DialogFooter>
-            <DialogClose asChild>
-              <Button variant="outline" disabled={isUpdating}>
-                Cancelar
-              </Button>
+            <DialogClose render={<Button variant="outline" disabled={isUpdating} />}>
+              Cancelar
             </DialogClose>
             <Button onClick={handleEditConfirm} disabled={isUpdating}>
               Salvar

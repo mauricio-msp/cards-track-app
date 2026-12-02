@@ -52,18 +52,20 @@ export function MembersNav() {
       <SidebarMenu>
         {sortedMembers.map(member => (
           <SidebarMenuItem key={member.id}>
-            <SidebarMenuButton asChild>
-              <Link to="/members/$id" params={{ id: member.id }} className="h-auto py-1.5">
-                <Avatar size="sm">
-                  <AvatarFallback>{getInitials(member.name)}</AvatarFallback>
-                </Avatar>
-                <div className="flex flex-col min-w-0">
-                  <span className="truncate leading-tight">{member.name}</span>
-                  <span className="text-muted-foreground text-xs lowercase leading-tight">
-                    {member.relationship}
-                  </span>
-                </div>
-              </Link>
+            <SidebarMenuButton
+              render={
+                <Link to="/members/$id" params={{ id: member.id }} className="h-auto py-1.5" />
+              }
+            >
+              <Avatar size="sm">
+                <AvatarFallback>{getInitials(member.name)}</AvatarFallback>
+              </Avatar>
+              <div className="flex flex-col min-w-0">
+                <span className="truncate leading-tight">{member.name}</span>
+                <span className="text-muted-foreground text-xs lowercase leading-tight">
+                  {member.relationship}
+                </span>
+              </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}

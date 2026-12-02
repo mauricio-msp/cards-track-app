@@ -12,7 +12,7 @@ export function ChatMessages() {
     if (!messages.length) return
 
     const viewport = bottomRef.current?.closest(
-      '[data-radix-scroll-area-viewport]',
+      '[data-slot="scroll-area-viewport"]',
     ) as HTMLElement | null
 
     if (viewport) viewport.scrollTop = viewport.scrollHeight

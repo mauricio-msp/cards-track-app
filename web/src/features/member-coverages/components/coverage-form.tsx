@@ -70,19 +70,21 @@ export function CoverageForm({
             name="coveredAt"
             render={({ field }) => (
               <Popover>
-                <PopoverTrigger asChild>
-                  <Button
-                    variant="outline"
-                    aria-invalid={!!errors.coveredAt}
-                    className={cn(
-                      'justify-start font-normal gap-2 px-3',
-                      !!errors.coveredAt && 'border-destructive text-destructive',
-                      !field.value && 'text-muted-foreground',
-                    )}
-                  >
-                    <CalendarIcon className="size-4" />
-                    {field.value ? field.value.toLocaleDateString('pt-BR') : 'Selecione uma data'}
-                  </Button>
+                <PopoverTrigger
+                  render={
+                    <Button
+                      variant="outline"
+                      aria-invalid={!!errors.coveredAt}
+                      className={cn(
+                        'justify-start font-normal gap-2 px-3',
+                        !!errors.coveredAt && 'border-destructive text-destructive',
+                        !field.value && 'text-muted-foreground',
+                      )}
+                    />
+                  }
+                >
+                  <CalendarIcon className="size-4" />
+                  {field.value ? field.value.toLocaleDateString('pt-BR') : 'Selecione uma data'}
                 </PopoverTrigger>
                 <PopoverContent className="w-auto overflow-hidden p-0" align="start">
                   <Calendar

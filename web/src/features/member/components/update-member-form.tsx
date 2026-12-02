@@ -1,5 +1,5 @@
 import { Loader, Save } from 'lucide-react'
-import type { ReactNode } from 'react'
+import type { ReactElement } from 'react'
 import { useState } from 'react'
 
 import { Button } from '@/components/ui/button'
@@ -25,7 +25,7 @@ type Member = {
 
 interface UpdateMemberFormProps {
   member: Member
-  children: ReactNode
+  children: ReactElement
 }
 
 export function UpdateMemberForm({ member, children }: UpdateMemberFormProps) {
@@ -46,7 +46,7 @@ export function UpdateMemberForm({ member, children }: UpdateMemberFormProps) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger asChild>{children}</DialogTrigger>
+      <DialogTrigger render={children} />
 
       <DialogContent className="sm:max-w-sm">
         <form onSubmit={onSubmit} className="flex flex-col justify-end flex-1 gap-4">
@@ -63,10 +63,8 @@ export function UpdateMemberForm({ member, children }: UpdateMemberFormProps) {
           />
 
           <DialogFooter>
-            <DialogClose asChild>
-              <Button disabled={isPending} variant="outline">
-                Cancelar
-              </Button>
+            <DialogClose render={<Button disabled={isPending} variant="outline" />}>
+              Cancelar
             </DialogClose>
             <Button type="submit" className="cursor-pointer" disabled={isPending}>
               {isPending ? <Loader className="size-4 animate-spin" /> : <Save className="size-4" />}
