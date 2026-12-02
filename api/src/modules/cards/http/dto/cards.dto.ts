@@ -33,4 +33,16 @@ export type CreateCardInput = z.infer<typeof createCardDto>
 export type UpdateCardInput = z.infer<typeof updateCardDto>
 export type CardPeriodQuery = z.infer<typeof cardPeriodQueryDto>
 export type Card = z.infer<typeof cardSchema>
-export type CardSummary = Pick<Card, 'id' | 'name' | 'limit' | 'closingOffsetDays' | 'dueDay' | 'anticipationMode'>
+export type CardSummary = Pick<
+  Card,
+  'id' | 'name' | 'limit' | 'closingOffsetDays' | 'dueDay' | 'anticipationMode'
+>
+
+export const currentInvoiceSchema = z.object({
+  status: z.enum(['open', 'closed', 'paid']),
+  closingDate: z.string().describe('YYYY-MM-DD'),
+  closedManually: z.boolean(),
+})
+
+export type CurrentInvoice = z.infer<typeof currentInvoiceSchema>
+export type CardListItem = CardSummary & { currentInvoice: CurrentInvoice }

@@ -1,5 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod'
 import { z } from 'zod'
+import { purchaseKind } from '@/db/schema'
 import { authMiddleware } from '@/middleware/auth'
 import type { CreateCardController } from '@/modules/cards/http/controllers/create-card.controller'
 import type { DeleteCardController } from '@/modules/cards/http/controllers/delete-card.controller'
@@ -15,6 +16,7 @@ import {
   cardPeriodQueryDto,
   cardSchema,
   createCardDto,
+  currentInvoiceSchema,
   updateCardDto,
 } from '@/modules/cards/http/dto/cards.dto'
 
@@ -63,7 +65,11 @@ export const cardsRoutes =
           tags: ['Cards'],
           response: {
             200: z.object({
-              cards: z.array(cardSchema.omit({ createdAt: true, ownerUserId: true })),
+              cards: z.array(
+                cardSchema
+                  .omit({ createdAt: true, ownerUserId: true })
+                  .extend({ currentInvoice: currentInvoiceSchema }),
+              ),
             }),
           },
         },
@@ -158,12 +164,14 @@ export const cardsRoutes =
                   category: z.string().nullable(),
                   totalAmount: z.number(),
                   installmentsCount: z.number(),
+                  kind: z.enum(purchaseKind.enumValues),
                   elapsedInstallments: z.number(),
                   remainingInstallments: z.number(),
                   anticipatedAt: z.string().nullable(),
                   anticipatedInstallmentsCount: z.number().nullable(),
                   anticipateFromInstallment: z.number().nullable(),
                   anticipatableInstallments: z.number(),
+                  anticipationDiscount: z.number(),
                   subscriptionId: z.string().nullable(),
                   members: z.array(
                     z.object({

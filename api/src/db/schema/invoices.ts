@@ -1,4 +1,4 @@
-import { index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
+import { date, index, integer, pgTable, text, timestamp, uniqueIndex } from 'drizzle-orm/pg-core'
 import { uuidv7 } from 'uuidv7'
 import { cards } from '@/db/schema'
 
@@ -16,7 +16,10 @@ export const invoices = pgTable(
     month: integer('month').notNull(), // 0-11
     year: integer('year').notNull(),
     dueDate: timestamp('due_date').notNull(),
+    // Legacy, not maintained by any flow — invoice status is always derived on read.
     status: text('status', { enum: ['open', 'closed', 'paid'] }).default('open'),
+    // Manual closing date (YYYY-MM-DD). Null = closes by the card's regular rule.
+    closedAt: date('closed_at'),
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
   table => [

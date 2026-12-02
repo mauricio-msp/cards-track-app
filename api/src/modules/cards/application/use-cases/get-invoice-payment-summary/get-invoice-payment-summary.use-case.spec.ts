@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CardNotFoundError } from '@/modules/cards/domain/errors/cards.errors'
 import type { ICardsRepository } from '@/modules/cards/domain/repositories/cards.repository.interface'
 import { GetInvoicePaymentSummaryUseCase } from './get-invoice-payment-summary.use-case'
@@ -10,9 +10,11 @@ const makeRepo = (overrides: Partial<ICardsRepository> = {}): ICardsRepository =
     create: vi.fn(),
     update: vi.fn(),
     delete: vi.fn(),
-    hasActiveInstallments: vi.fn(),
+    hasInstallmentsFromPeriod: vi.fn(),
     findPurchases: vi.fn(),
     findTotalAmountUsed: vi.fn(),
+    findPaymentsTotalFromPeriod: vi.fn(),
+    findInvoiceSnapshot: vi.fn(),
     findMonthTotalAmount: vi.fn(),
     findInvoicePaymentSummary: vi.fn(),
     ...overrides,
@@ -29,6 +31,16 @@ const fakeCard = {
 }
 
 describe('GetInvoicePaymentSummaryUseCase', () => {
+  // The past/current-period assertions below assume "today" = 2026-05-28.
+  beforeEach(() => {
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date(2026, 4, 28, 12))
+  })
+
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
   it('throws CardNotFoundError when card does not belong to user', async () => {
     const repo = makeRepo({ findById: vi.fn().mockResolvedValue(null) })
     const useCase = new GetInvoicePaymentSummaryUseCase(repo)
@@ -53,8 +65,24 @@ describe('GetInvoicePaymentSummaryUseCase', () => {
     const repo = makeRepo({
       findById: vi.fn().mockResolvedValue(fakeCard),
       findInvoicePaymentSummary: vi.fn().mockResolvedValue([
-        { id: 'm1', name: 'Kauan', relationship: 'Irmão', totalOwed: 10000, totalPaid: 4800, remaining: 5200, isLate: true },
-        { id: 'm2', name: 'Maria', relationship: 'Mãe', totalOwed: 20000, totalPaid: 20000, remaining: 0, isLate: false },
+        {
+          id: 'm1',
+          name: 'Kauan',
+          relationship: 'Irmão',
+          totalOwed: 10000,
+          totalPaid: 4800,
+          remaining: 5200,
+          isLate: true,
+        },
+        {
+          id: 'm2',
+          name: 'Maria',
+          relationship: 'Mãe',
+          totalOwed: 20000,
+          totalPaid: 20000,
+          remaining: 0,
+          isLate: false,
+        },
       ]),
     })
     const useCase = new GetInvoicePaymentSummaryUseCase(repo)
@@ -72,7 +100,15 @@ describe('GetInvoicePaymentSummaryUseCase', () => {
     const repo = makeRepo({
       findById: vi.fn().mockResolvedValue(fakeCard),
       findInvoicePaymentSummary: vi.fn().mockResolvedValue([
-        { id: 'm1', name: 'Kauan', relationship: 'Irmão', totalOwed: 10000, totalPaid: 4800, remaining: 5200, isLate: true },
+        {
+          id: 'm1',
+          name: 'Kauan',
+          relationship: 'Irmão',
+          totalOwed: 10000,
+          totalPaid: 4800,
+          remaining: 5200,
+          isLate: true,
+        },
       ]),
     })
     const useCase = new GetInvoicePaymentSummaryUseCase(repo)
@@ -87,7 +123,15 @@ describe('GetInvoicePaymentSummaryUseCase', () => {
     const repo = makeRepo({
       findById: vi.fn().mockResolvedValue(fakeCard),
       findInvoicePaymentSummary: vi.fn().mockResolvedValue([
-        { id: 'm1', name: 'Kauan', relationship: 'Irmão', totalOwed: 10000, totalPaid: 0, remaining: 0, isLate: null },
+        {
+          id: 'm1',
+          name: 'Kauan',
+          relationship: 'Irmão',
+          totalOwed: 10000,
+          totalPaid: 0,
+          remaining: 0,
+          isLate: null,
+        },
       ]),
     })
     const useCase = new GetInvoicePaymentSummaryUseCase(repo)

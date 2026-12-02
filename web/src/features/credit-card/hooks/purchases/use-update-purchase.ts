@@ -1,6 +1,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { updatePurchase } from '@/features/credit-card/api'
+import { invoiceKeys } from '@/features/credit-card/hooks/invoice'
 import { usePurchasesFilter } from '@/hooks/use-purchases-filter'
 
 export function useUpdatePurchase(cardId: string) {
@@ -16,6 +17,8 @@ export function useUpdatePurchase(cardId: string) {
           queryKey: ['cards', cardId, 'month-total-amount', month, year],
         }),
         queryClient.invalidateQueries({ queryKey: ['cards', cardId, 'total-amount-used'] }),
+        queryClient.invalidateQueries({ queryKey: invoiceKeys.all(cardId) }),
+        queryClient.invalidateQueries({ queryKey: ['credit-cards'] }),
       ])
     },
     onError: (error: Error) => {

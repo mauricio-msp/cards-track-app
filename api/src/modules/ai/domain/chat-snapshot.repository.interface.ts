@@ -31,7 +31,10 @@ export type SnapshotPayment = {
 
 export type SnapshotCardTotal = {
   cardName: string
+  /** Gross invoice total */
   total: number
+  /** Partial payments already made towards this invoice */
+  paidInAdvance: number
 }
 
 export interface IChatSnapshotRepository {

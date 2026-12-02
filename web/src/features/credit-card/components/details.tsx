@@ -1,15 +1,19 @@
-import { Calendar, CreditCard, Dot, Eye, EyeClosed, Landmark, Pencil } from 'lucide-react'
+import { CreditCard, Dot, Eye, EyeClosed, Landmark, Pencil } from 'lucide-react'
+import { Suspense } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { HiddenValue } from '@/components/ui/hidden-value'
 import { Progress } from '@/components/ui/progress'
+import { Skeleton } from '@/components/ui/skeleton'
 import { UpdateCardForm } from '@/features/credit-card/components/forms'
+import { InvoiceStatusSummary } from '@/features/credit-card/components/invoice/invoice-status-summary'
 import { ReconcileAnticipationsDialog } from '@/features/credit-card/components/reconcile-anticipations-dialog'
 import { useCard, useTotalAmountUsedCard } from '@/features/credit-card/hooks'
 import { creditCards } from '@/helpers/credit-cards'
 import { MONTHS } from '@/helpers/months'
 import { useHideValuesStore } from '@/hooks/store/use-hide-values-store'
 import { useIsMobile } from '@/hooks/use-mobile'
+import { usePurchasesFilter } from '@/hooks/use-purchases-filter'
 import { formatCompact, formatPrice } from '@/lib/utils'
 
 export function Details({ cardId }: { cardId: string }) {
@@ -29,19 +33,25 @@ export function Details({ cardId }: { cardId: string }) {
 
   const today = new Date()
 
-  const competenceMonth =
+  // Same period as the rest of the page: the filter when set, otherwise the current invoice
+  const filter = usePurchasesFilter()
+
+  const currentMonth =
     today.getDate() > card.dueDay
       ? today.getMonth() + 1 > 11
         ? 0
         : today.getMonth() + 1
       : today.getMonth()
 
-  const competenceYear =
+  const currentYear =
     today.getDate() > card.dueDay
       ? today.getMonth() === 11
         ? today.getFullYear() + 1
         : today.getFullYear()
       : today.getFullYear()
+
+  const competenceMonth = filter.month ?? currentMonth
+  const competenceYear = filter.year ?? currentYear
 
   return (
     <Card className="col-span-1 lg:col-span-2 xl:col-span-3">
@@ -96,14 +106,10 @@ export function Details({ cardId }: { cardId: string }) {
           aria-label={`Limite utilizado: ${formatPrice(totalAmountCard / 100)} de ${formatPrice(card.limit / 100)}`}
         />
       </CardContent>
-      <CardFooter className="gap-1 justify-start md:justify-between">
-        <div className="flex items-center gap-1 text-muted-foreground">
-          {isDesktop && <Calendar className="size-4" />}
-          <span className="text-sm">Fecha</span>
-          <span className="text-sm text-primary font-semibold">
-            {card.closingOffsetDays} dias antes
-          </span>
-        </div>
+      <CardFooter className="flex-wrap gap-x-1 gap-y-2 justify-start md:justify-between">
+        <Suspense fallback={<Skeleton className="h-6 w-48" />}>
+          <InvoiceStatusSummary cardId={cardId} />
+        </Suspense>
         {isMobile && <Dot className="size-6 text-muted-foreground" />}
         <div className="flex items-center gap-1 text-muted-foreground">
           {isDesktop && <CreditCard className="size-4" />}

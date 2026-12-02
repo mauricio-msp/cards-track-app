@@ -2,7 +2,10 @@
 
 import Groq from 'groq-sdk'
 import { env } from '@/env'
-import type { IChatSnapshotRepository, SnapshotPurchaseRow } from '@/modules/ai/domain/chat-snapshot.repository.interface'
+import type {
+  IChatSnapshotRepository,
+  SnapshotPurchaseRow,
+} from '@/modules/ai/domain/chat-snapshot.repository.interface'
 
 export type ChatMessage = { role: 'user' | 'assistant'; content: string }
 
@@ -12,12 +15,21 @@ export type ChatInput = {
 }
 
 const MONTH_NAMES = [
-  'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
-  'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro',
+  'janeiro',
+  'fevereiro',
+  'março',
+  'abril',
+  'maio',
+  'junho',
+  'julho',
+  'agosto',
+  'setembro',
+  'outubro',
+  'novembro',
+  'dezembro',
 ]
 
-const fmt = (cents: number) =>
-  `R$ ${(cents / 100).toFixed(2).replace('.', ',')}`
+const fmt = (cents: number) => `R$ ${(cents / 100).toFixed(2).replace('.', ',')}`
 
 export class ChatUseCase {
   private readonly groq: Groq
@@ -67,13 +79,10 @@ export class ChatUseCase {
     })
 
     return this.groq.chat.completions.create({
-      model: 'llama-3.3-70b-versatile',
+      model: 'openai/gpt-oss-120b',
       temperature: 0.3,
       stream: true,
-      messages: [
-        { role: 'system', content: systemPrompt },
-        ...messages,
-      ],
+      messages: [{ role: 'system', content: systemPrompt }, ...messages],
     })
   }
 
@@ -111,12 +120,8 @@ export class ChatUseCase {
     lines.push(
       `Você é um assistente financeiro do Card Track. Hoje é ${today} (dia ${todayDay} do mês).`,
     )
-    lines.push(
-      'Responda em português, de forma concisa. Cite valores em R$ com vírgula decimal.',
-    )
-    lines.push(
-      'Valores no banco estão em centavos (inteiros), já convertidos abaixo para R$.',
-    )
+    lines.push('Responda em português, de forma concisa. Cite valores em R$ com vírgula decimal.')
+    lines.push('Valores no banco estão em centavos (inteiros), já convertidos abaixo para R$.')
     lines.push('')
 
     lines.push('## Membros')
@@ -155,9 +160,7 @@ export class ChatUseCase {
       lines.push('(nenhuma)')
     } else {
       for (const p of currentPurchases) {
-        const membersStr = p.members
-          .map(m => `${m.name}: ${fmt(m.amount)}`)
-          .join(', ')
+        const membersStr = p.members.map(m => `${m.name}: ${fmt(m.amount)}`).join(', ')
         lines.push(
           `- [${p.cardName}] ${p.description} — ${fmt(p.total)} (${p.installmentsCount}x) — ${membersStr}`,
         )
@@ -173,9 +176,7 @@ export class ChatUseCase {
       lines.push('(nenhuma)')
     } else {
       for (const p of prevPurchases) {
-        const membersStr = p.members
-          .map(m => `${m.name}: ${fmt(m.amount)}`)
-          .join(', ')
+        const membersStr = p.members.map(m => `${m.name}: ${fmt(m.amount)}`).join(', ')
         lines.push(
           `- [${p.cardName}] ${p.description} — ${fmt(p.total)} (${p.installmentsCount}x) — ${membersStr}`,
         )
@@ -183,13 +184,17 @@ export class ChatUseCase {
     }
     lines.push('')
 
-    lines.push(
-      `## Totais por cartão — ${MONTH_NAMES[currentMonth]}/${currentYear}`,
-    )
+    lines.push(`## Totais por cartão — ${MONTH_NAMES[currentMonth]}/${currentYear}`)
     if (cardTotals.length === 0) {
       lines.push('(nenhum)')
     } else {
-      for (const t of cardTotals) lines.push(`- ${t.cardName}: ${fmt(t.total)}`)
+      for (const t of cardTotals) {
+        lines.push(
+          t.paidInAdvance > 0
+            ? `- ${t.cardName}: ${fmt(t.total)} (pago antecipado ${fmt(t.paidInAdvance)}; a pagar ${fmt(Math.max(0, t.total - t.paidInAdvance))})`
+            : `- ${t.cardName}: ${fmt(t.total)}`,
+        )
+      }
     }
     lines.push('')
 
@@ -198,16 +203,12 @@ export class ChatUseCase {
       lines.push('(nenhuma)')
     } else {
       for (const s of subscriptionRows) {
-        lines.push(
-          `- ${s.name} — ${fmt(s.amount)}/mês — ${s.cardName}, pago por ${s.memberName}`,
-        )
+        lines.push(`- ${s.name} — ${fmt(s.amount)}/mês — ${s.cardName}, pago por ${s.memberName}`)
       }
     }
     lines.push('')
 
-    lines.push(
-      `## Pagamentos registrados — ${MONTH_NAMES[currentMonth]}/${currentYear}`,
-    )
+    lines.push(`## Pagamentos registrados — ${MONTH_NAMES[currentMonth]}/${currentYear}`)
     if (paymentRows.length === 0) {
       lines.push('(nenhum)')
     } else {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { InvoiceStatusSchema } from '@/features/credit-card/api/get-invoice'
 import { apiRequest } from '@/lib/api-client'
 
 export const CreditCardSchema = z.object({
@@ -8,6 +9,12 @@ export const CreditCardSchema = z.object({
   closingOffsetDays: z.coerce.number(),
   dueDay: z.coerce.number(),
   anticipationMode: z.enum(['none', 'gap', 'tail']),
+  /** Status of the current invoice (the next one to be due) */
+  currentInvoice: z.object({
+    status: InvoiceStatusSchema,
+    closingDate: z.string(),
+    closedManually: z.boolean(),
+  }),
 })
 
 export const CreditCardListResponse = z.object({

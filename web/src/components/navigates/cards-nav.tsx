@@ -19,6 +19,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 import { CreateCardForm } from '@/features/credit-card/components/forms'
+import { InvoiceStatusIcon } from '@/features/credit-card/components/invoice/invoice-status-badge'
 import { useCards } from '@/features/credit-card/hooks'
 import { creditCards } from '@/helpers/credit-cards'
 import { formatPrice } from '@/lib/utils'
@@ -44,20 +45,21 @@ export function CardsNav() {
       <SidebarMenu className="gap-2">
         {sortedCards.map(card => (
           <SidebarMenuItem key={card.id}>
-            <SidebarMenuButton asChild>
-              <Link to="/credit-card/$id" params={{ id: card.id }} className="h-auto">
-                {creditCards
-                  ?.find(cc => cc.name.toLowerCase() === card.name.toLowerCase())
-                  ?.icon({})}
-                <div className="flex-1 flex items-center justify-between">
-                  <span className="inline-flex">{card.name}</span>
-                  <HiddenValue className="w-20 h-5">
-                    <span className="inline-flex text-muted-foreground">
-                      {formatPrice(card.limit / 100)}
-                    </span>
-                  </HiddenValue>
-                </div>
-              </Link>
+            <SidebarMenuButton
+              render={<Link to="/credit-card/$id" params={{ id: card.id }} className="h-auto" />}
+            >
+              {creditCards?.find(cc => cc.name.toLowerCase() === card.name.toLowerCase())?.icon({})}
+              <div className="flex-1 flex items-center justify-between">
+                <span className="inline-flex items-center gap-1.5">
+                  {card.name}
+                  <InvoiceStatusIcon status={card.currentInvoice.status} />
+                </span>
+                <HiddenValue className="w-20 h-5">
+                  <span className="inline-flex text-muted-foreground">
+                    {formatPrice(card.limit / 100)}
+                  </span>
+                </HiddenValue>
+              </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
         ))}
