@@ -43,7 +43,12 @@ export function PurchasesMembersList({ cardId }: { cardId: string }) {
       (acc, member) => {
         const id = member.id
         if (!acc[id]) {
-          acc[id] = { id, name: member.name, relationship: member.relationship, installmentAmount: 0 }
+          acc[id] = {
+            id,
+            name: member.name,
+            relationship: member.relationship,
+            installmentAmount: 0,
+          }
         }
         acc[id].installmentAmount += member.installmentAmount
         return acc

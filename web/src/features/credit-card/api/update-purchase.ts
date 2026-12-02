@@ -26,5 +26,7 @@ export type UpdatePurchaseRequest = {
 // }
 
 export async function updatePurchase(_payload: UpdatePurchaseRequest): Promise<void> {
-  throw new Error('updatePurchase: endpoint PATCH /api/purchases/:pmId ainda não implementado no BE')
+  throw new Error(
+    'updatePurchase: endpoint PATCH /api/purchases/:pmId ainda não implementado no BE',
+  )
 }
