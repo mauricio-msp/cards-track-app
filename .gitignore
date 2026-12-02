@@ -1,6 +1,9 @@
 .worktrees
 .superpowers
-.claude
+# .claude: skills é link per-machine (postinstall) e settings.local é local (qualquer nível).
+# commands/ e agents/ são versionados (visíveis para o time).
+.claude/skills
+settings.local.json
 /docs/*
 /docs/superpowers/
 node_modules
