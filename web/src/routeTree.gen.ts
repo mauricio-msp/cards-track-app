@@ -16,10 +16,13 @@ import { Route as AuthSignUpRouteImport } from './routes/_auth/sign-up'
 import { Route as AuthResetPasswordRouteImport } from './routes/_auth/reset-password'
 import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-password'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
+import { Route as AppProjectionRouteImport } from './routes/_app/projection'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
 import { Route as AppCoveragesRouteImport } from './routes/_app/coverages'
+import { Route as AppFixedExpensesIndexRouteImport } from './routes/_app/fixed-expenses/index'
 import { Route as MembersIdPublicRouteImport } from './routes/members.$id.public'
 import { Route as AppMembersIdRouteImport } from './routes/_app/members/$id'
+import { Route as AppFixedExpensesIdRouteImport } from './routes/_app/fixed-expenses/$id'
 import { Route as AppCreditCardIdRouteImport } from './routes/_app/credit-card/$id'
 
 const AuthRoute = AuthRouteImport.update({
@@ -55,6 +58,11 @@ const AppSettingsRoute = AppSettingsRouteImport.update({
   path: '/settings',
   getParentRoute: () => AppRoute,
 } as any)
+const AppProjectionRoute = AppProjectionRouteImport.update({
+  id: '/projection',
+  path: '/projection',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
@@ -63,6 +71,11 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
 const AppCoveragesRoute = AppCoveragesRouteImport.update({
   id: '/coverages',
   path: '/coverages',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppFixedExpensesIndexRoute = AppFixedExpensesIndexRouteImport.update({
+  id: '/fixed-expenses/',
+  path: '/fixed-expenses/',
   getParentRoute: () => AppRoute,
 } as any)
 const MembersIdPublicRoute = MembersIdPublicRouteImport.update({
@@ -75,6 +88,11 @@ const AppMembersIdRoute = AppMembersIdRouteImport.update({
   path: '/members/$id',
   getParentRoute: () => AppRoute,
 } as any)
+const AppFixedExpensesIdRoute = AppFixedExpensesIdRouteImport.update({
+  id: '/fixed-expenses/$id',
+  path: '/fixed-expenses/$id',
+  getParentRoute: () => AppRoute,
+} as any)
 const AppCreditCardIdRoute = AppCreditCardIdRouteImport.update({
   id: '/credit-card/$id',
   path: '/credit-card/$id',
@@ -85,25 +103,31 @@ export interface FileRoutesByFullPath {
   '/': typeof AuthIndexRoute
   '/coverages': typeof AppCoveragesRoute
   '/dashboard': typeof AppDashboardRoute
+  '/projection': typeof AppProjectionRoute
   '/settings': typeof AppSettingsRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/sign-up': typeof AuthSignUpRoute
   '/credit-card/$id': typeof AppCreditCardIdRoute
+  '/fixed-expenses/$id': typeof AppFixedExpensesIdRoute
   '/members/$id': typeof AppMembersIdRoute
   '/members/$id/public': typeof MembersIdPublicRoute
+  '/fixed-expenses/': typeof AppFixedExpensesIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof AuthIndexRoute
   '/coverages': typeof AppCoveragesRoute
   '/dashboard': typeof AppDashboardRoute
+  '/projection': typeof AppProjectionRoute
   '/settings': typeof AppSettingsRoute
   '/forgot-password': typeof AuthForgotPasswordRoute
   '/reset-password': typeof AuthResetPasswordRoute
   '/sign-up': typeof AuthSignUpRoute
   '/credit-card/$id': typeof AppCreditCardIdRoute
+  '/fixed-expenses/$id': typeof AppFixedExpensesIdRoute
   '/members/$id': typeof AppMembersIdRoute
   '/members/$id/public': typeof MembersIdPublicRoute
+  '/fixed-expenses': typeof AppFixedExpensesIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -111,14 +135,17 @@ export interface FileRoutesById {
   '/_auth': typeof AuthRouteWithChildren
   '/_app/coverages': typeof AppCoveragesRoute
   '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/projection': typeof AppProjectionRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_auth/forgot-password': typeof AuthForgotPasswordRoute
   '/_auth/reset-password': typeof AuthResetPasswordRoute
   '/_auth/sign-up': typeof AuthSignUpRoute
   '/_auth/': typeof AuthIndexRoute
   '/_app/credit-card/$id': typeof AppCreditCardIdRoute
+  '/_app/fixed-expenses/$id': typeof AppFixedExpensesIdRoute
   '/_app/members/$id': typeof AppMembersIdRoute
   '/members/$id/public': typeof MembersIdPublicRoute
+  '/_app/fixed-expenses/': typeof AppFixedExpensesIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -126,39 +153,48 @@ export interface FileRouteTypes {
     | '/'
     | '/coverages'
     | '/dashboard'
+    | '/projection'
     | '/settings'
     | '/forgot-password'
     | '/reset-password'
     | '/sign-up'
     | '/credit-card/$id'
+    | '/fixed-expenses/$id'
     | '/members/$id'
     | '/members/$id/public'
+    | '/fixed-expenses/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/coverages'
     | '/dashboard'
+    | '/projection'
     | '/settings'
     | '/forgot-password'
     | '/reset-password'
     | '/sign-up'
     | '/credit-card/$id'
+    | '/fixed-expenses/$id'
     | '/members/$id'
     | '/members/$id/public'
+    | '/fixed-expenses'
   id:
     | '__root__'
     | '/_app'
     | '/_auth'
     | '/_app/coverages'
     | '/_app/dashboard'
+    | '/_app/projection'
     | '/_app/settings'
     | '/_auth/forgot-password'
     | '/_auth/reset-password'
     | '/_auth/sign-up'
     | '/_auth/'
     | '/_app/credit-card/$id'
+    | '/_app/fixed-expenses/$id'
     | '/_app/members/$id'
     | '/members/$id/public'
+    | '/_app/fixed-expenses/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -218,6 +254,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppSettingsRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/projection': {
+      id: '/_app/projection'
+      path: '/projection'
+      fullPath: '/projection'
+      preLoaderRoute: typeof AppProjectionRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/dashboard': {
       id: '/_app/dashboard'
       path: '/dashboard'
@@ -230,6 +273,13 @@ declare module '@tanstack/react-router' {
       path: '/coverages'
       fullPath: '/coverages'
       preLoaderRoute: typeof AppCoveragesRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/fixed-expenses/': {
+      id: '/_app/fixed-expenses/'
+      path: '/fixed-expenses'
+      fullPath: '/fixed-expenses/'
+      preLoaderRoute: typeof AppFixedExpensesIndexRouteImport
       parentRoute: typeof AppRoute
     }
     '/members/$id/public': {
@@ -246,6 +296,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppMembersIdRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/fixed-expenses/$id': {
+      id: '/_app/fixed-expenses/$id'
+      path: '/fixed-expenses/$id'
+      fullPath: '/fixed-expenses/$id'
+      preLoaderRoute: typeof AppFixedExpensesIdRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/_app/credit-card/$id': {
       id: '/_app/credit-card/$id'
       path: '/credit-card/$id'
@@ -259,17 +316,23 @@ declare module '@tanstack/react-router' {
 interface AppRouteChildren {
   AppCoveragesRoute: typeof AppCoveragesRoute
   AppDashboardRoute: typeof AppDashboardRoute
+  AppProjectionRoute: typeof AppProjectionRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppCreditCardIdRoute: typeof AppCreditCardIdRoute
+  AppFixedExpensesIdRoute: typeof AppFixedExpensesIdRoute
   AppMembersIdRoute: typeof AppMembersIdRoute
+  AppFixedExpensesIndexRoute: typeof AppFixedExpensesIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppCoveragesRoute: AppCoveragesRoute,
   AppDashboardRoute: AppDashboardRoute,
+  AppProjectionRoute: AppProjectionRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppCreditCardIdRoute: AppCreditCardIdRoute,
+  AppFixedExpensesIdRoute: AppFixedExpensesIdRoute,
   AppMembersIdRoute: AppMembersIdRoute,
+  AppFixedExpensesIndexRoute: AppFixedExpensesIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

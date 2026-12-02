@@ -17,6 +17,9 @@ import { auth } from '@/lib/auth'
 import { aiModule } from '@/modules/ai'
 import { cardsModule } from '@/modules/cards'
 import { coveragesModule } from '@/modules/coverages'
+import { fixedExpensesModule } from '@/modules/fixed-expenses'
+import { incomeModule } from '@/modules/income'
+import { invoicesModule } from '@/modules/invoices'
 import { memberPaymentsModule } from '@/modules/member-payments'
 import { membersModule, membersPublicModule } from '@/modules/members'
 import { metricsModule } from '@/modules/metrics'
@@ -87,6 +90,7 @@ registerObservability(app)
 
 // Cards
 app.register(cardsModule)
+app.register(invoicesModule)
 app.register(membersModule)
 app.register(membersPublicModule)
 app.register(metricsModule)
@@ -96,6 +100,12 @@ app.register(purchasesModule)
 app.register(subscriptionsModule)
 app.register(memberPaymentsModule)
 app.register(coveragesModule)
+
+// Fixed expenses (outside cards)
+app.register(fixedExpensesModule)
+
+// Income & monthly projection
+app.register(incomeModule)
 
 // AI
 app.register(aiModule)

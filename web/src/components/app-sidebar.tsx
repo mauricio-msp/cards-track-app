@@ -1,7 +1,14 @@
 import { QueryErrorResetBoundary } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
 
-import { Command, HandCoins, LayoutDashboard, Settings2 } from 'lucide-react'
+import {
+  ChartNoAxesCombined,
+  Command,
+  HandCoins,
+  LayoutDashboard,
+  ReceiptText,
+  Settings2,
+} from 'lucide-react'
 import { type ComponentProps, Suspense } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
@@ -31,6 +38,16 @@ const data = {
       icon: HandCoins,
     },
     {
+      url: '/fixed-expenses',
+      name: 'Despesas fixas',
+      icon: ReceiptText,
+    },
+    {
+      url: '/projection',
+      name: 'Projeção',
+      icon: ChartNoAxesCombined,
+    },
+    {
       url: '/settings',
       name: 'Configurações',
       icon: Settings2,
@@ -44,16 +61,14 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" asChild>
-              <Link to="/dashboard">
-                <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                  <Command className="size-4" />
-                </div>
-                <div className="grid flex-1 text-left text-sm leading-tight">
-                  <span className="truncate font-medium">Cards.Track Inc</span>
-                  <span className="truncate text-xs text-muted-foreground">Application</span>
-                </div>
-              </Link>
+            <SidebarMenuButton size="lg" render={<Link to="/dashboard" />}>
+              <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
+                <Command className="size-4" />
+              </div>
+              <div className="grid flex-1 text-left text-sm leading-tight">
+                <span className="truncate font-medium">Cards.Track Inc</span>
+                <span className="truncate text-xs text-muted-foreground">Application</span>
+              </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
         </SidebarMenu>
