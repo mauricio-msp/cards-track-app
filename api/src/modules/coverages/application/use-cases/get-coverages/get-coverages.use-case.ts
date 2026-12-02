@@ -1,4 +1,7 @@
-import type { Coverage, ICoveragesRepository } from '@/modules/coverages/domain/repositories/coverages.repository.interface'
+import type {
+  Coverage,
+  ICoveragesRepository,
+} from '@/modules/coverages/domain/repositories/coverages.repository.interface'
 
 export type CoverageWithRemaining = Coverage & { remaining: number }
 

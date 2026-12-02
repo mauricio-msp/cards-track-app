@@ -1,6 +1,9 @@
 import type { FastifyBaseLogger, FastifyReply } from 'fastify'
 import type { UpdateCoverageRepaymentUseCase } from '@/modules/coverages/application/use-cases/update-coverage-repayment/update-coverage-repayment.use-case'
-import { CoverageNotFoundError, InvalidRepaymentAmountError } from '@/modules/coverages/domain/errors/coverages.errors'
+import {
+  CoverageNotFoundError,
+  InvalidRepaymentAmountError,
+} from '@/modules/coverages/domain/errors/coverages.errors'
 import type { UpdateCoverageRepaymentInput } from '@/modules/coverages/http/dto/coverages.dto'
 
 export class UpdateCoverageRepaymentController {

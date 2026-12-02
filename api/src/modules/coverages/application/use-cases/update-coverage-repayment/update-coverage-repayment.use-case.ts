@@ -1,5 +1,11 @@
-import { CoverageNotFoundError, InvalidRepaymentAmountError } from '@/modules/coverages/domain/errors/coverages.errors'
-import type { Coverage, ICoveragesRepository } from '@/modules/coverages/domain/repositories/coverages.repository.interface'
+import {
+  CoverageNotFoundError,
+  InvalidRepaymentAmountError,
+} from '@/modules/coverages/domain/errors/coverages.errors'
+import type {
+  Coverage,
+  ICoveragesRepository,
+} from '@/modules/coverages/domain/repositories/coverages.repository.interface'
 import type { UpdateCoverageRepaymentInput } from '@/modules/coverages/http/dto/coverages.dto'
 
 export class UpdateCoverageRepaymentUseCase {

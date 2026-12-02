@@ -6,9 +6,20 @@ import type { MemberPeriodQuery } from '@/modules/members/http/dto/members.dto'
 export class GetMemberPurchasesController {
   constructor(private readonly useCase: GetMemberPurchasesUseCase) {}
 
-  async handle(memberId: string, userId: string, query: MemberPeriodQuery, reply: FastifyReply, log: FastifyBaseLogger) {
+  async handle(
+    memberId: string,
+    userId: string,
+    query: MemberPeriodQuery,
+    reply: FastifyReply,
+    log: FastifyBaseLogger,
+  ) {
     try {
-      const cardsWithPurchases = await this.useCase.execute(memberId, userId, query.month, query.year)
+      const cardsWithPurchases = await this.useCase.execute(
+        memberId,
+        userId,
+        query.month,
+        query.year,
+      )
       return reply.send({ cardsWithPurchases })
     } catch (err) {
       if (err instanceof MemberNotFoundError) {

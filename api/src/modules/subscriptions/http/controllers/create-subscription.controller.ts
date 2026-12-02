@@ -9,7 +9,12 @@ import type { CreateSubscriptionInput } from '@/modules/subscriptions/http/dto/s
 export class CreateSubscriptionController {
   constructor(private readonly useCase: CreateSubscriptionUseCase) {}
 
-  async handle(body: CreateSubscriptionInput, userId: string, reply: FastifyReply, log: FastifyBaseLogger) {
+  async handle(
+    body: CreateSubscriptionInput,
+    userId: string,
+    reply: FastifyReply,
+    log: FastifyBaseLogger,
+  ) {
     try {
       const sub = await this.useCase.execute(userId, body)
       return reply.status(201).send({ subscription: sub })

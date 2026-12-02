@@ -1,5 +1,8 @@
 import { PaymentForPastPeriodError } from '@/modules/member-payments/domain/errors/member-payments.errors'
-import type { IMemberPaymentsRepository, MemberPayment } from '@/modules/member-payments/domain/repositories/member-payments.repository.interface'
+import type {
+  IMemberPaymentsRepository,
+  MemberPayment,
+} from '@/modules/member-payments/domain/repositories/member-payments.repository.interface'
 import type { CreateMemberPaymentInput } from '@/modules/member-payments/http/dto/member-payments.dto'
 
 export class CreateMemberPaymentUseCase {

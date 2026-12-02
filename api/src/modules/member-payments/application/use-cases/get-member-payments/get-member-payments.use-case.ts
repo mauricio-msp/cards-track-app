@@ -1,4 +1,7 @@
-import type { IMemberPaymentsRepository, MemberPayment } from '@/modules/member-payments/domain/repositories/member-payments.repository.interface'
+import type {
+  IMemberPaymentsRepository,
+  MemberPayment,
+} from '@/modules/member-payments/domain/repositories/member-payments.repository.interface'
 
 export type GetMemberPaymentsResult = {
   payments: MemberPayment[]

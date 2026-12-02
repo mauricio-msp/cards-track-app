@@ -1,6 +1,6 @@
 import type { FastifyBaseLogger, FastifyReply } from 'fastify'
-import { CardNotFoundError } from '@/modules/cards/domain/errors/cards.errors'
 import type { ReconcileAnticipationsUseCase } from '@/modules/cards/application/use-cases/reconcile-anticipations/reconcile-anticipations.use-case'
+import { CardNotFoundError } from '@/modules/cards/domain/errors/cards.errors'
 
 export class ReconcileAnticipationsController {
   constructor(private readonly useCase: ReconcileAnticipationsUseCase) {}

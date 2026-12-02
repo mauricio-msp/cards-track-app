@@ -35,9 +35,7 @@ export class GetInvoicePaymentSummaryUseCase {
     return {
       invoiceTotal,
       isPastPeriod,
-      members: isPastPeriod
-        ? members
-        : members.map(m => ({ ...m, isLate: null })),
+      members: isPastPeriod ? members : members.map(m => ({ ...m, isLate: null })),
     }
   }
 }

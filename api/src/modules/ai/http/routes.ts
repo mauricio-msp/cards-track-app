@@ -70,6 +70,7 @@ export const aiRoutes =
           body: chatBodySchema,
         },
       },
-      (req, reply) => controllers.chat.handle(req.body, req.user.id, req.headers.origin, reply, req.log),
+      (req, reply) =>
+        controllers.chat.handle(req.body, req.user.id, req.headers.origin, reply, req.log),
     )
   }

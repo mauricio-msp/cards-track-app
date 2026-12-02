@@ -5,7 +5,13 @@ import type { ChatBody } from '@/modules/ai/http/dto/chat.dto'
 export class ChatController {
   constructor(private readonly useCase: ChatUseCase) {}
 
-  async handle(body: ChatBody, userId: string, origin: string | undefined, reply: FastifyReply, log: FastifyBaseLogger) {
+  async handle(
+    body: ChatBody,
+    userId: string,
+    origin: string | undefined,
+    reply: FastifyReply,
+    log: FastifyBaseLogger,
+  ) {
     reply.raw.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',

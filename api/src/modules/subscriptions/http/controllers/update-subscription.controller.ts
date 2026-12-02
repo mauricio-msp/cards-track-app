@@ -9,7 +9,13 @@ import type { UpdateSubscriptionInput } from '@/modules/subscriptions/http/dto/s
 export class UpdateSubscriptionController {
   constructor(private readonly useCase: UpdateSubscriptionUseCase) {}
 
-  async handle(id: string, body: UpdateSubscriptionInput, userId: string, reply: FastifyReply, log: FastifyBaseLogger) {
+  async handle(
+    id: string,
+    body: UpdateSubscriptionInput,
+    userId: string,
+    reply: FastifyReply,
+    log: FastifyBaseLogger,
+  ) {
     try {
       await this.useCase.execute(id, userId, body)
       return reply.status(200).send({ message: 'Assinatura atualizada com sucesso' })

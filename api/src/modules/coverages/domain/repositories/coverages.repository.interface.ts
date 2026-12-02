@@ -48,11 +48,7 @@ export interface ICoveragesRepository {
     targetYear: number,
   ): Promise<Coverage[]>
 
-  findAllByUser(
-    userId: string,
-    month?: number,
-    year?: number,
-  ): Promise<CoverageWithMember[]>
+  findAllByUser(userId: string, month?: number, year?: number): Promise<CoverageWithMember[]>
 
   findById(id: string): Promise<Coverage | null>
 

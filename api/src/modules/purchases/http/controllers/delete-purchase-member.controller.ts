@@ -5,12 +5,19 @@ import { PurchaseNotFoundError } from '@/modules/purchases/domain/errors/purchas
 export class DeletePurchaseMemberController {
   constructor(private readonly useCase: DeletePurchaseMemberUseCase) {}
 
-  async handle(pmId: string, memberId: string, userId: string, reply: FastifyReply, log: FastifyBaseLogger) {
+  async handle(
+    pmId: string,
+    memberId: string,
+    userId: string,
+    reply: FastifyReply,
+    log: FastifyBaseLogger,
+  ) {
     try {
       await this.useCase.execute(pmId, memberId, userId)
       return reply.send({ message: 'Membro removido da compra com sucesso' })
     } catch (err) {
-      if (err instanceof PurchaseNotFoundError) return reply.status(404).send({ message: err.message })
+      if (err instanceof PurchaseNotFoundError)
+        return reply.status(404).send({ message: err.message })
       log.error(err)
       return reply.status(500).send({ message: 'Erro ao remover membro' })
     }

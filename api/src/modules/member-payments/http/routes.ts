@@ -122,7 +122,6 @@ export const memberPaymentsRoutes =
           },
         },
       },
-      (req, reply) =>
-        controllers.deleteMemberPayment.handle(req.params.paymentId, reply, req.log),
+      (req, reply) => controllers.deleteMemberPayment.handle(req.params.paymentId, reply, req.log),
     )
   }

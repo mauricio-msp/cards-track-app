@@ -58,8 +58,7 @@ export const coveragesRoutes =
           },
         },
       },
-      (req, reply) =>
-        controllers.getAllCoverages.handle(req.user.id, req.query, reply, req.log),
+      (req, reply) => controllers.getAllCoverages.handle(req.user.id, req.query, reply, req.log),
     )
 
     app.get(
@@ -127,8 +126,7 @@ export const coveragesRoutes =
           },
         },
       },
-      (req, reply) =>
-        controllers.deleteCoverage.handle(req.params.coverageId, reply, req.log),
+      (req, reply) => controllers.deleteCoverage.handle(req.params.coverageId, reply, req.log),
     )
 
     app.patch(
@@ -149,11 +147,6 @@ export const coveragesRoutes =
         },
       },
       (req, reply) =>
-        controllers.updateCoverageRepayment.handle(
-          req.params.coverageId,
-          req.body,
-          reply,
-          req.log,
-        ),
+        controllers.updateCoverageRepayment.handle(req.params.coverageId, req.body, reply, req.log),
     )
   }

@@ -1,8 +1,7 @@
 import type { FastifyBaseLogger, FastifyReply } from 'fastify'
-
+import type { CreateCoverageUseCase } from '@/modules/coverages/application/use-cases/create-coverage/create-coverage.use-case'
 import { CoverageForPastPeriodError } from '@/modules/coverages/domain/errors/coverages.errors'
 import type { CreateCoverageInput } from '@/modules/coverages/http/dto/coverages.dto'
-import type { CreateCoverageUseCase } from '@/modules/coverages/application/use-cases/create-coverage/create-coverage.use-case'
 
 export class CreateCoverageController {
   constructor(private readonly useCase: CreateCoverageUseCase) {}

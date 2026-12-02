@@ -89,7 +89,8 @@ export const membersRoutes =
           },
         },
       },
-      (req, reply) => controllers.getMember.handle(req.params.memberId, req.user.id, reply, req.log),
+      (req, reply) =>
+        controllers.getMember.handle(req.params.memberId, req.user.id, reply, req.log),
     )
 
     app.patch(
@@ -131,7 +132,8 @@ export const membersRoutes =
           },
         },
       },
-      (req, reply) => controllers.deleteMember.handle(req.params.memberId, req.user.id, reply, req.log),
+      (req, reply) =>
+        controllers.deleteMember.handle(req.params.memberId, req.user.id, reply, req.log),
     )
 
     app.get(

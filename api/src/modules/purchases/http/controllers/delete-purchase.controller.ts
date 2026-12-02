@@ -10,7 +10,8 @@ export class DeletePurchaseController {
       await this.useCase.execute(pmId, userId)
       return reply.send({ message: 'Compra excluída com sucesso' })
     } catch (err) {
-      if (err instanceof PurchaseNotFoundError) return reply.status(404).send({ message: err.message })
+      if (err instanceof PurchaseNotFoundError)
+        return reply.status(404).send({ message: err.message })
       log.error(err)
       return reply.status(500).send({ message: 'Erro ao excluir compra' })
     }

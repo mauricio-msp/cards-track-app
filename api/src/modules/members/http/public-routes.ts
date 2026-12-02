@@ -79,11 +79,6 @@ export const membersPublicRoutes =
         },
       },
       (req, reply) =>
-        controllers.getPublicMemberPurchases.handle(
-          req.params.memberId,
-          req.query,
-          reply,
-          req.log,
-        ),
+        controllers.getPublicMemberPurchases.handle(req.params.memberId, req.query, reply, req.log),
     )
   }

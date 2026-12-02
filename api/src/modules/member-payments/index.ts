@@ -14,9 +14,15 @@ const repository = new MemberPaymentsRepository(db)
 
 const controllers = {
   getMemberPayments: new GetMemberPaymentsController(new GetMemberPaymentsUseCase(repository)),
-  createMemberPayment: new CreateMemberPaymentController(new CreateMemberPaymentUseCase(repository)),
-  updateMemberPayment: new UpdateMemberPaymentController(new UpdateMemberPaymentUseCase(repository)),
-  deleteMemberPayment: new DeleteMemberPaymentController(new DeleteMemberPaymentUseCase(repository)),
+  createMemberPayment: new CreateMemberPaymentController(
+    new CreateMemberPaymentUseCase(repository),
+  ),
+  updateMemberPayment: new UpdateMemberPaymentController(
+    new UpdateMemberPaymentUseCase(repository),
+  ),
+  deleteMemberPayment: new DeleteMemberPaymentController(
+    new DeleteMemberPaymentUseCase(repository),
+  ),
 }
 
 export const memberPaymentsModule = memberPaymentsRoutes(controllers)

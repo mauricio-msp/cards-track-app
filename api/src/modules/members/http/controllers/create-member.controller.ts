@@ -6,7 +6,12 @@ import type { CreateMemberInput } from '@/modules/members/http/dto/members.dto'
 export class CreateMemberController {
   constructor(private readonly useCase: CreateMemberUseCase) {}
 
-  async handle(body: CreateMemberInput, userId: string, reply: FastifyReply, log: FastifyBaseLogger) {
+  async handle(
+    body: CreateMemberInput,
+    userId: string,
+    reply: FastifyReply,
+    log: FastifyBaseLogger,
+  ) {
     try {
       const member = await this.useCase.execute(userId, body)
       return reply.status(201).send({ member, message: 'Membro criado com sucesso!' })
