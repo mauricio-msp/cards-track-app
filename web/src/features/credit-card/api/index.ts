@@ -8,7 +8,11 @@ export { getCardPurchases } from '@/features/credit-card/api/get-card-purchases'
 export { getCards } from '@/features/credit-card/api/get-cards'
 export { getMonthTotalAmountCard } from '@/features/credit-card/api/get-month-total-amount-card'
 export { getTotalAmountUsedCard } from '@/features/credit-card/api/get-total-amount-used-card'
+export type {
+  ParsedPurchaseAI,
+  ParsePurchaseAIResponse,
+} from '@/features/credit-card/api/parse-purchase-with-ai'
+export { parsePurchaseWithAI } from '@/features/credit-card/api/parse-purchase-with-ai'
+export { revertAnticipation } from '@/features/credit-card/api/revert-anticipation'
 export { updateCard } from '@/features/credit-card/api/update-card'
 export { updatePurchase } from '@/features/credit-card/api/update-purchase'
-export { parsePurchaseWithAI } from '@/features/credit-card/api/parse-purchase-with-ai'
-export type { ParsedPurchaseAI, ParsePurchaseAIResponse } from '@/features/credit-card/api/parse-purchase-with-ai'

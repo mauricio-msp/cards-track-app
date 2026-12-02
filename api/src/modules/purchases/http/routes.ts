@@ -5,6 +5,7 @@ import type { AnticipatePurchaseController } from '@/modules/purchases/http/cont
 import type { CreatePurchaseController } from '@/modules/purchases/http/controllers/create-purchase.controller'
 import type { DeletePurchaseController } from '@/modules/purchases/http/controllers/delete-purchase.controller'
 import type { DeletePurchaseMemberController } from '@/modules/purchases/http/controllers/delete-purchase-member.controller'
+import type { RevertAnticipationController } from '@/modules/purchases/http/controllers/revert-anticipation.controller'
 import {
   anticipatePurchaseDto,
   createPurchaseDto,
@@ -16,6 +17,7 @@ type Controllers = {
   deletePurchase: DeletePurchaseController
   deletePurchaseMember: DeletePurchaseMemberController
   anticipatePurchase: AnticipatePurchaseController
+  revertAnticipation: RevertAnticipationController
 }
 
 const pmIdParam = z.object({ pmId: z.string().uuid() })
@@ -55,7 +57,8 @@ export const purchasesRoutes =
           },
         },
       },
-      (req, reply) => controllers.deletePurchase.handle(req.params.pmId, req.user.id, reply, req.log),
+      (req, reply) =>
+        controllers.deletePurchase.handle(req.params.pmId, req.user.id, reply, req.log),
     )
 
     app.delete(
@@ -97,6 +100,40 @@ export const purchasesRoutes =
               message: z.string(),
               anticipatedAmount: z.number(),
               installmentsAnticipated: z.number(),
+              fullAmount: z.number(),
+              discount: z.number(),
+            }),
+            400: z.object({ message: z.string() }),
+            404: z.object({ message: z.string() }),
+            500: z.object({ message: z.string() }),
+          },
+        },
+        // Surface the DTO's PT-BR message as-is (default prefixes "body/<field> ").
+        schemaErrorFormatter: errors => new Error(errors[0]?.message ?? 'Dados inválidos'),
+      },
+      (req, reply) =>
+        controllers.anticipatePurchase.handle(
+          req.params.pmId,
+          req.body,
+          req.user.id,
+          reply,
+          req.log,
+        ),
+    )
+
+    app.delete(
+      '/api/purchases/:pmId/anticipate',
+      {
+        preHandler: [authMiddleware],
+        schema: {
+          summary: 'Desfazer antecipação: devolver parcelas às faturas originais',
+          tags: ['Purchases'],
+          params: pmIdParam,
+          response: {
+            200: z.object({
+              message: z.string(),
+              installmentsReverted: z.number(),
+              revertedAmount: z.number(),
             }),
             400: z.object({ message: z.string() }),
             404: z.object({ message: z.string() }),
@@ -105,6 +142,6 @@ export const purchasesRoutes =
         },
       },
       (req, reply) =>
-        controllers.anticipatePurchase.handle(req.params.pmId, req.body, req.user.id, reply, req.log),
+        controllers.revertAnticipation.handle(req.params.pmId, req.user.id, reply, req.log),
     )
   }

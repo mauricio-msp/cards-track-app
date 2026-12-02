@@ -1,4 +1,4 @@
-import { Pencil, Trash2, UndoDot } from 'lucide-react'
+import { Pencil, Trash2, Undo2, UndoDot } from 'lucide-react'
 import type { ElementType } from 'react'
 import type { z } from 'zod'
 
@@ -19,28 +19,30 @@ interface PurchaseActionsItemsProps {
   components: MenuComponents
   purchase: Purchase
   isComplete: boolean
+  isAnticipated: boolean
   onEdit: () => void
   onSelectAnticipate: (count: number) => void
+  onRevertAnticipation: () => void
   onDelete: () => void
 }
 
+// Items let the menu close normally on select (no preventDefault): a menu left open
+// behind a dialog keeps focus and breaks the dialog's focus management. The parent
+// suppresses the menu's close auto-focus when an item opens a dialog.
 export function PurchaseActionsItems({
   components: { Group, Item, Sub, SubTrigger, SubContent, Separator },
   purchase,
   isComplete,
+  isAnticipated,
   onEdit,
   onSelectAnticipate,
+  onRevertAnticipation,
   onDelete,
 }: PurchaseActionsItemsProps) {
   return (
     <>
       <Group>
-        <Item
-          onSelect={(event: Event) => {
-            event.preventDefault()
-            onEdit()
-          }}
-        >
+        <Item onClick={onEdit}>
           <Pencil /> Editar
         </Item>
       </Group>
@@ -52,13 +54,7 @@ export function PurchaseActionsItems({
           </SubTrigger>
           <SubContent className="min-w-20">
             {Array.from({ length: purchase.anticipatableInstallments }, (_, i) => (
-              <Item
-                key={i}
-                onSelect={(event: Event) => {
-                  event.preventDefault()
-                  onSelectAnticipate(i + 1)
-                }}
-              >
+              <Item key={i} onClick={() => onSelectAnticipate(i + 1)}>
                 {i + 1}x
               </Item>
             ))}
@@ -66,15 +62,15 @@ export function PurchaseActionsItems({
         </Sub>
       )}
 
+      {isAnticipated && (
+        <Item onClick={onRevertAnticipation}>
+          <Undo2 /> Desfazer antecipação
+        </Item>
+      )}
+
       <Separator />
 
-      <Item
-        variant="destructive"
-        onSelect={(event: Event) => {
-          event.preventDefault()
-          onDelete()
-        }}
-      >
+      <Item variant="destructive" onClick={onDelete}>
         <Trash2 /> Excluir
       </Item>
     </>
