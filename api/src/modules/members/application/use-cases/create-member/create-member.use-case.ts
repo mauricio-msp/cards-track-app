@@ -8,6 +8,7 @@ export class CreateMemberUseCase {
   async execute(userId: string, data: CreateMemberInput): Promise<Member> {
     const existing = await this.repo.findByName(userId, data.name)
 
+    if (existing?.deletedAt) return this.repo.restore(existing.id, data)
     if (existing) throw new MemberAlreadyExistsError()
 
     return this.repo.create(userId, data)

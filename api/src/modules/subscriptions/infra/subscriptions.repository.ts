@@ -1,12 +1,15 @@
 import { and, eq, isNull } from 'drizzle-orm'
 import type { db as Db } from '@/db'
 import { cards, members, subscriptions } from '@/db/schema'
-import type { CreateSubscriptionInput, UpdateSubscriptionInput } from '@/modules/subscriptions/http/dto/subscriptions.dto'
 import type {
   ISubscriptionsRepository,
   Subscription,
   SubscriptionRow,
 } from '@/modules/subscriptions/domain/repositories/subscriptions.repository.interface'
+import type {
+  CreateSubscriptionInput,
+  UpdateSubscriptionInput,
+} from '@/modules/subscriptions/http/dto/subscriptions.dto'
 
 export class SubscriptionsRepository implements ISubscriptionsRepository {
   constructor(private readonly db: typeof Db) {}
@@ -15,7 +18,7 @@ export class SubscriptionsRepository implements ISubscriptionsRepository {
     const [card] = await this.db
       .select({ id: cards.id })
       .from(cards)
-      .where(and(eq(cards.id, cardId), eq(cards.ownerUserId, userId)))
+      .where(and(eq(cards.id, cardId), eq(cards.ownerUserId, userId), isNull(cards.deletedAt)))
       .limit(1)
     return card ?? null
   }

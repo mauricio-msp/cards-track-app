@@ -11,6 +11,10 @@ import type {
   Member,
   UpdateMemberInput,
 } from '@/modules/members/http/dto/members.dto'
+import {
+  computeElapsedInstallments,
+  computeRemainingInstallments,
+} from '@/utils/installment-progress'
 
 type GroupedPurchaseRow = {
   card: { id: string; name: string; dueDay: number }
@@ -25,6 +29,7 @@ type GroupedPurchaseRow = {
   }
   purchase: { description: string; purchaseDate: string; installmentsCount: number }
   installment: { number: number; amount: unknown; anticipatedAt: Date | null; paidAt: Date | null }
+  anticipatedEarlierCount: number
   targetMonth: unknown
   targetYear: unknown
 }
@@ -67,9 +72,12 @@ export class MembersRepository implements IMembersRepository {
       .where(and(eq(members.userId, userId), isNull(members.deletedAt)))
   }
 
-  async findByName(userId: string, name: string): Promise<{ id: string } | null> {
+  async findByName(
+    userId: string,
+    name: string,
+  ): Promise<{ id: string; deletedAt: Date | null } | null> {
     const [member] = await this.db
-      .select({ id: members.id })
+      .select({ id: members.id, deletedAt: members.deletedAt })
       .from(members)
       .where(and(eq(members.userId, userId), sql`lower(${members.name}) = lower(${name})`))
       .limit(1)
@@ -86,6 +94,20 @@ export class MembersRepository implements IMembersRepository {
         relationship: data.relationship,
         phone: data.phone ?? null,
       })
+      .returning()
+
+    return member
+  }
+
+  async restore(id: string, data: CreateMemberInput): Promise<Member> {
+    const [member] = await this.db
+      .update(members)
+      .set({
+        deletedAt: null,
+        relationship: data.relationship,
+        phone: data.phone ?? null,
+      })
+      .where(eq(members.id, id))
       .returning()
 
     return member
@@ -141,6 +163,13 @@ export class MembersRepository implements IMembersRepository {
           anticipatedAt: installments.anticipatedAt,
           paidAt: installments.paidAt,
         },
+        anticipatedEarlierCount: sql<number>`(
+          SELECT COUNT(*) FROM ${installments} i2
+          JOIN ${invoices} inv2 ON inv2.id = i2.invoice_id
+          WHERE i2.purchase_member_id = ${purchaseMembers.id}
+            AND i2.anticipated_at IS NOT NULL
+            AND (inv2.year < ${targetYearExpr} OR (inv2.year = ${targetYearExpr} AND inv2.month < ${targetMonthExpr}))
+        )`.mapWith(Number),
         targetMonth: targetMonthExpr,
         targetYear: targetYearExpr,
       })
@@ -215,7 +244,10 @@ export class MembersRepository implements IMembersRepository {
   private mapGroupedRows(rows: GroupedPurchaseRow[]): MemberPurchasesByCard[] {
     const cardMap = new Map<string, MemberPurchasesByCard>()
     const pmByCard = new Map<string, Map<string, MemberPurchase>>()
-    const pmNumbers = new Map<string, { minAll: number; minNonAnticipated: number | null }>()
+    const pmNumbers = new Map<
+      string,
+      { minAll: number; minNonAnticipated: number | null; anticipatedEarlierCount: number }
+    >()
 
     for (const row of rows) {
       const currentInstallment = row.installment.number
@@ -246,7 +278,11 @@ export class MembersRepository implements IMembersRepository {
 
       let numbers = pmNumbers.get(row.pm.id)
       if (!numbers) {
-        numbers = { minAll: currentInstallment, minNonAnticipated: null }
+        numbers = {
+          minAll: currentInstallment,
+          minNonAnticipated: null,
+          anticipatedEarlierCount: row.anticipatedEarlierCount,
+        }
         pmNumbers.set(row.pm.id, numbers)
       }
       if (currentInstallment < numbers.minAll) numbers.minAll = currentInstallment
@@ -304,8 +340,12 @@ export class MembersRepository implements IMembersRepository {
       for (const entry of pmMap.values()) {
         // biome-ignore lint/style/noNonNullAssertion: populated for every pm processed above
         const numbers = pmNumbers.get(entry.id)!
-        entry.elapsedInstallments = numbers.minNonAnticipated ?? numbers.minAll
-        entry.remainingInstallments = Math.max(entry.installmentsCount - entry.elapsedInstallments, 0)
+        entry.elapsedInstallments = computeElapsedInstallments(numbers)
+        entry.remainingInstallments = computeRemainingInstallments({
+          ...numbers,
+          installmentsCount: entry.installmentsCount,
+          anticipatedInViewedCount: entry.anticipatedInstallmentsCount ?? 0,
+        })
       }
     }
 

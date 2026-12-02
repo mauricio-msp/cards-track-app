@@ -9,6 +9,8 @@ export function useDeleteCard() {
     mutationFn: deleteCard,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['credit-cards'] })
+      // The card's subscriptions are removed with it
+      queryClient.invalidateQueries({ queryKey: ['subscriptions'] })
       toast.success('Cartão excluído com sucesso.')
     },
     onError: (error: Error) => {

@@ -35,8 +35,9 @@ export interface IMembersRepository {
   findAll(
     userId: string,
   ): Promise<Pick<Member, 'id' | 'name' | 'relationship' | 'phone' | 'createdAt'>[]>
-  findByName(userId: string, name: string): Promise<{ id: string } | null>
+  findByName(userId: string, name: string): Promise<{ id: string; deletedAt: Date | null } | null>
   create(userId: string, data: CreateMemberInput): Promise<Member>
+  restore(id: string, data: CreateMemberInput): Promise<Member>
   update(id: string, data: UpdateMemberInput): Promise<Member>
   softDelete(id: string): Promise<void>
   findPurchasesGroupedByCard(

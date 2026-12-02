@@ -3,6 +3,7 @@ import {
   CardNotFoundError,
 } from '@/modules/cards/domain/errors/cards.errors'
 import type { ICardsRepository } from '@/modules/cards/domain/repositories/cards.repository.interface'
+import { resolveTargetPeriod } from '@/utils/resolve-target-period'
 
 export class DeleteCardUseCase {
   constructor(private readonly repo: ICardsRepository) {}
@@ -12,10 +13,17 @@ export class DeleteCardUseCase {
 
     if (!card) throw new CardNotFoundError()
 
-    const hasPurchases = await this.repo.hasActiveInstallments(id)
+    // Installments carry no reliable paid flag, so "active debt" means anything
+    // still to be billed: the current invoice period or later ones.
+    const { targetMonth, targetYear } = resolveTargetPeriod(card.dueDay)
+    const hasPendingInstallments = await this.repo.hasInstallmentsFromPeriod(
+      id,
+      targetMonth,
+      targetYear,
+    )
 
-    if (hasPurchases) throw new CardHasActivePurchasesError()
+    if (hasPendingInstallments) throw new CardHasActivePurchasesError()
 
-    return this.repo.delete(id)
+    return this.repo.softDelete(id)
   }
 }

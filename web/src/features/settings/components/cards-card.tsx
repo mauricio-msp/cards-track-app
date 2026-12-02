@@ -102,7 +102,9 @@ export function CardsCard() {
         intent="destructive"
         content={
           <span>
-            Esta ação não pode ser desfeita. O cartão será removido permanentemente.
+            O cartão sai das listas e não recebe novas compras, e as assinaturas dele são
+            encerradas. As compras e os pagamentos já registrados continuam no histórico dos
+            membros. Esta ação não pode ser desfeita.
           </span>
         }
         isLoading={isDeleting}
