@@ -1,8 +1,9 @@
 .worktrees
 .superpowers
-# .claude: skills é link per-machine (postinstall) e settings.local é local (qualquer nível).
-# commands/ e agents/ são versionados (visíveis para o time).
-.claude/skills
+# Artefatos de IA e do pipeline ficam só na máquina (não sobem para o repositório).
+.agents/
+.claude/
+tasks/
 settings.local.json
 /docs/*
 /docs/superpowers/
