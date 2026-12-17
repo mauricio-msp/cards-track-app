@@ -1,5 +1,12 @@
 import { Loader, Plus, Save, Trash2 } from 'lucide-react'
-import { type FormEvent, type ReactElement, useState } from 'react'
+import {
+  type FormEvent,
+  type ReactElement,
+  type Ref,
+  type RefObject,
+  useRef,
+  useState,
+} from 'react'
 
 import { Button } from '@/components/ui/button'
 import { CurrencyInput } from '@/components/ui/currency-input'
@@ -15,7 +22,12 @@ import {
 } from '@/components/ui/dialog'
 import { Field, FieldDescription, FieldError, FieldGroup, FieldLabel } from '@/components/ui/field'
 import { HiddenValue } from '@/components/ui/hidden-value'
-import { InputGroup, InputGroupInput } from '@/components/ui/input-group'
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from '@/components/ui/input-group'
 import {
   Select,
   SelectContent,
@@ -26,19 +38,34 @@ import {
 } from '@/components/ui/select'
 import { Separator } from '@/components/ui/separator'
 import { Switch } from '@/components/ui/switch'
+import { formatIsoDate } from '@/features/fixed-expenses/lib/schedule'
 import { useMembers } from '@/features/member/hooks'
 import { MonthYearFields } from '@/features/projection/components/month-year-fields'
 import {
   useCreateDeduction,
   useDeleteDeduction,
   useDeleteSalary,
+  useCurrentMonthProjection,
   useIncome,
   useUpdateIncomeSettings,
   useUpsertSalary,
 } from '@/features/projection/hooks/use-income'
-import { salaryFor } from '@/features/projection/lib/income'
+import {
+  applyPercentMask,
+  checkYieldRates,
+  hundredthsToPercentInput,
+  percentToHundredths,
+  salaryFor,
+  type YieldRatesError,
+} from '@/features/projection/lib/income'
+import {
+  cashEvents,
+  eventLabel,
+  timeline,
+  toScenarioMonth,
+} from '@/features/projection/lib/scenario'
 import { MONTHS } from '@/helpers/months'
-import { applyBRLMask, formatPrice, formatValueToCents } from '@/lib/utils'
+import { applyBRLMask, cn, formatPrice, formatValueToCents } from '@/lib/utils'
 
 /** 'last' = last business day; otherwise the fixed day of the month */
 const SALARY_PAY_DAY_ITEMS: Record<string, string> = {
@@ -50,6 +77,55 @@ const FORM_ID = 'income-settings-form'
 const money = (cents: number) => (
   <HiddenValue placeholder="****">{formatPrice(cents / 100)}</HiddenValue>
 )
+
+/** Every receipt and bill of the current month, so the user can check the day-1 balance. */
+function MonthFlowPreview() {
+  const { data: month, isPending, isError } = useCurrentMonthProjection()
+  const title = `Entradas e saídas de ${MONTHS[new Date().getMonth()].toLowerCase()}`
+
+  return (
+    <section aria-labelledby="month-flow-title" className="flex flex-col gap-1.5">
+      <h3 id="month-flow-title" className="text-sm font-medium">
+        {title}
+      </h3>
+      {isPending ? (
+        <p className="text-xs text-muted-foreground">Carregando…</p>
+      ) : isError ? (
+        <p className="text-xs text-destructive">Não foi possível carregar as contas do mês.</p>
+      ) : !month || month.bills.length + month.withExtras.receipts.length === 0 ? (
+        <p className="text-xs text-muted-foreground">Nenhuma entrada ou saída neste mês.</p>
+      ) : (
+        <>
+          <ul className="flex max-h-48 flex-col overflow-y-auto rounded-md border text-xs">
+            {cashEvents(timeline(toScenarioMonth(month, 'with'))).map(event => (
+              <li
+                key={`${event.id}-${event.date}`}
+                className="grid grid-cols-[2.75rem_1fr_auto] gap-2 border-b px-2 py-1 last:border-b-0"
+              >
+                <span className="text-muted-foreground tabular-nums">
+                  {formatIsoDate(event.date).slice(0, 5)}
+                </span>
+                <span className="truncate">{eventLabel(event)}</span>
+                <span
+                  className={cn(
+                    'tabular-nums',
+                    event.sign > 0 && 'text-green-700 dark:text-green-400',
+                  )}
+                >
+                  {event.sign > 0 ? '+' : '-'} {money(event.amount)}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">
+            O mês começa com o que entrou no mês anterior (salário e rendas extras). O que faltar
+            sai da reserva.
+          </p>
+        </>
+      )}
+    </section>
+  )
+}
 
 /** Own <form>, outside the salary form, so Enter here adds a deduction instead of saving salary. */
 function DeductionsEditor() {
@@ -189,7 +265,7 @@ function SalaryVersions() {
                 <dt>Outros descontos</dt>
                 <dd className="text-right tabular-nums">- {money(payslip.deductions)}</dd>
                 <dt className="font-semibold text-foreground">Líquido</dt>
-                <dd className="text-right tabular-nums font-semibold text-foreground">
+                <dd className="text-right font-semibold text-foreground tabular-nums">
                   {money(payslip.net)}
                 </dd>
               </dl>
@@ -202,7 +278,15 @@ function SalaryVersions() {
 }
 
 /** Mounted only while the dialog is open: members load on demand and state starts fresh. */
-function IncomeSettingsContent({ onDone }: { onDone: () => void }) {
+function IncomeSettingsContent({
+  onDone,
+  reserveRef,
+  cdiRef,
+}: {
+  onDone: () => void
+  reserveRef: Ref<HTMLInputElement>
+  cdiRef: RefObject<HTMLInputElement | null>
+}) {
   const now = new Date()
   const {
     data: { salaries, settings },
@@ -223,11 +307,25 @@ function IncomeSettingsContent({ onDone }: { onDone: () => void }) {
   const [salaryPayDay, setSalaryPayDay] = useState(
     settings.salaryPayDay ? String(settings.salaryPayDay) : '',
   )
-  const initialSavings = applyBRLMask(String(settings.savingsBalance))
-  const [savings, setSavings] = useState(initialSavings)
+  // '' = reserve not tracked
+  const initialReserve =
+    settings.emergencyReserve === null ? '' : applyBRLMask(String(settings.emergencyReserve))
+  const [reserve, setReserve] = useState(initialReserve)
+  const [saveSurplus, setSaveSurplus] = useState(settings.saveSurplus)
+  const initialCdi = hundredthsToPercentInput(settings.cdiAnnualRate)
+  const initialCdiShare = hundredthsToPercentInput(settings.cdiPercentage)
+  const [cdi, setCdi] = useState(initialCdi)
+  const [cdiShare, setCdiShare] = useState(initialCdiShare)
   const [error, setError] = useState<string | null>(null)
+  const [rateError, setRateError] = useState<YieldRatesError | null>(null)
+  const cdiShareRef = useRef<HTMLInputElement>(null)
 
   const isPending = upsertSalary.isPending || updateSettings.isPending
+  // The rate error is read again whenever the field it points to gets focus
+  const describedBy = (field: YieldRatesError['field']) =>
+    rateError?.field === field
+      ? 'yield-rates-description yield-rates-error'
+      : 'yield-rates-description'
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault()
@@ -241,6 +339,22 @@ function IncomeSettingsContent({ onDone }: { onDone: () => void }) {
       setError('Dependentes deve ser um número entre 0 e 20')
       return
     }
+    // Empty = not tracked; an unreadable value must not turn into an empty (0) reserve
+    const reserveCents = reserve.trim() ? formatValueToCents(reserve) : null
+    if (reserve.trim() && (reserveCents === null || reserveCents < 0)) {
+      setError('Informe um valor válido para a reserva de emergência')
+      return
+    }
+
+    const cdiRate = percentToHundredths(cdi)
+    const cdiPercentage = percentToHundredths(cdiShare)
+    const invalidRate = checkYieldRates(cdiRate, cdiPercentage)
+    if (invalidRate) {
+      setRateError(invalidRate)
+      const invalidInput = invalidRate.field === 'cdiAnnualRate' ? cdiRef : cdiShareRef
+      invalidInput.current?.focus()
+      return
+    }
 
     // Errors are toasted by the mutation hooks; keep the dialog open so the user can retry
     try {
@@ -248,8 +362,11 @@ function IncomeSettingsContent({ onDone }: { onDone: () => void }) {
         calculateTaxes,
         dependents: dependentsCount,
         salaryPayDay: salaryPayDay ? Number(salaryPayDay) : null,
-        // Only re-date the balance when the user changed it
-        ...(savings !== initialSavings ? { savingsBalance: formatValueToCents(savings) ?? 0 } : {}),
+        // Re-dated to this month only when the user changed it
+        ...(reserve !== initialReserve ? { emergencyReserve: reserveCents } : {}),
+        ...(saveSurplus !== settings.saveSurplus ? { saveSurplus } : {}),
+        ...(cdi !== initialCdi ? { cdiAnnualRate: cdiRate } : {}),
+        ...(cdiShare !== initialCdiShare ? { cdiPercentage } : {}),
         ...(memberId && memberId !== settings.memberId ? { memberId } : {}),
       })
       await upsertSalary.mutateAsync({
@@ -303,16 +420,19 @@ function IncomeSettingsContent({ onDone }: { onDone: () => void }) {
             <Field orientation="horizontal" className="gap-3">
               <Switch
                 id="calculate-taxes"
+                aria-describedby="calculate-taxes-description"
                 checked={calculateTaxes}
                 disabled={isPending}
                 onCheckedChange={setCalculateTaxes}
               />
               <div className="flex flex-col gap-0.5">
                 <FieldLabel htmlFor="calculate-taxes">Descontar INSS e IRRF</FieldLabel>
-                <FieldDescription>Tabelas 2026 e redutor da Lei 15.270/2025.</FieldDescription>
+                <FieldDescription id="calculate-taxes-description">
+                  Tabelas 2026 e redutor da Lei 15.270/2025.
+                </FieldDescription>
               </div>
             </Field>
-            <Field className="gap-1 w-24">
+            <Field className="w-24 gap-1">
               <FieldLabel htmlFor="irrf-dependents">Dependentes</FieldLabel>
               <InputGroup>
                 <InputGroupInput
@@ -359,18 +479,98 @@ function IncomeSettingsContent({ onDone }: { onDone: () => void }) {
           </Field>
 
           <Field className="gap-1">
-            <FieldLabel htmlFor="savings-balance">Saldo em conta hoje</FieldLabel>
+            <FieldLabel htmlFor="emergency-reserve">
+              Reserva de emergência no início do mês
+            </FieldLabel>
             <CurrencyInput
-              id="savings-balance"
-              value={savings}
+              ref={reserveRef}
+              id="emergency-reserve"
+              value={reserve}
               disabled={isPending}
-              onChange={event => setSavings(event.target.value)}
+              onChange={event => setReserve(event.target.value)}
             />
             <FieldDescription>
-              Quanto você tem disponível agora (ex.: o que entrou no fim do mês). Contas que vencem
-              até hoje são consideradas pagas.
+              Usada para cobrir o que faltar antes do salário cair. Deixe vazio para não acompanhar
+              o saldo dela.
             </FieldDescription>
           </Field>
+
+          <Field orientation="horizontal" className="gap-3">
+            <Switch
+              id="save-surplus"
+              aria-describedby="save-surplus-description"
+              checked={saveSurplus}
+              disabled={isPending}
+              onCheckedChange={setSaveSurplus}
+            />
+            <div className="flex flex-col gap-0.5">
+              <FieldLabel htmlFor="save-surplus">Guardar a sobra na reserva</FieldLabel>
+              <FieldDescription id="save-surplus-description">
+                No dia do salário, o que sobrou e não vai ser preciso até o próximo salário vai pra
+                reserva.
+              </FieldDescription>
+            </div>
+          </Field>
+
+          <Field className="gap-1">
+            <div className="grid grid-cols-2 gap-3">
+              <Field data-invalid={rateError?.field === 'cdiAnnualRate'} className="gap-1">
+                <FieldLabel htmlFor="cdi-annual-rate">
+                  CDI ao ano<span className="sr-only"> (%)</span>
+                </FieldLabel>
+                <InputGroup>
+                  <InputGroupInput
+                    ref={cdiRef}
+                    id="cdi-annual-rate"
+                    inputMode="numeric"
+                    placeholder="14,90"
+                    disabled={isPending}
+                    aria-invalid={rateError?.field === 'cdiAnnualRate'}
+                    aria-describedby={describedBy('cdiAnnualRate')}
+                    value={cdi}
+                    onChange={event => {
+                      setCdi(applyPercentMask(event.target.value))
+                      setRateError(null)
+                    }}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupText>%</InputGroupText>
+                  </InputGroupAddon>
+                </InputGroup>
+              </Field>
+              <Field data-invalid={rateError?.field === 'cdiPercentage'} className="gap-1">
+                <FieldLabel htmlFor="cdi-percentage">
+                  Rende do CDI<span className="sr-only"> (%)</span>
+                </FieldLabel>
+                <InputGroup>
+                  <InputGroupInput
+                    ref={cdiShareRef}
+                    id="cdi-percentage"
+                    inputMode="numeric"
+                    placeholder="100,00"
+                    disabled={isPending}
+                    aria-invalid={rateError?.field === 'cdiPercentage'}
+                    aria-describedby={describedBy('cdiPercentage')}
+                    value={cdiShare}
+                    onChange={event => {
+                      setCdiShare(applyPercentMask(event.target.value))
+                      setRateError(null)
+                    }}
+                  />
+                  <InputGroupAddon align="inline-end">
+                    <InputGroupText>%</InputGroupText>
+                  </InputGroupAddon>
+                </InputGroup>
+              </Field>
+            </div>
+            <FieldDescription id="yield-rates-description">
+              Taxa anual atual do CDI e quanto dele a reserva rende; atualize quando mudar. Deixe
+              vazio para não calcular rendimento.
+            </FieldDescription>
+            {rateError && <FieldError id="yield-rates-error">{rateError.message}</FieldError>}
+          </Field>
+
+          <MonthFlowPreview />
 
           <Field className="gap-1">
             <FieldLabel>Meu membro</FieldLabel>
@@ -417,15 +617,33 @@ function IncomeSettingsContent({ onDone }: { onDone: () => void }) {
   )
 }
 
-/** Gross salary (with effective month), taxes, fixed deductions and "my member" (RF-1..RF-3). */
-export function IncomeSettingsDialog({ children }: { children: ReactElement }) {
+/**
+ * Gross salary (with effective month), taxes, fixed deductions and "my member" (RF-1..RF-3).
+ * `focus` opens it on the emergency reserve or the CDI field (shortcuts from the summary).
+ */
+export function IncomeSettingsDialog({
+  children,
+  focus,
+}: {
+  children: ReactElement
+  focus?: 'reserve' | 'cdi'
+}) {
   const [open, setOpen] = useState(false)
+  const reserveRef = useRef<HTMLInputElement>(null)
+  const cdiRef = useRef<HTMLInputElement>(null)
 
   return (
     <Dialog open={open} onOpenChange={setOpen}>
       <DialogTrigger render={children} />
-      <DialogContent className="sm:max-w-md max-h-[90vh] overflow-y-auto">
-        <IncomeSettingsContent onDone={() => setOpen(false)} />
+      <DialogContent
+        className="max-h-[90vh] overflow-y-auto sm:max-w-md"
+        initialFocus={focus === 'reserve' ? reserveRef : focus === 'cdi' ? cdiRef : undefined}
+      >
+        <IncomeSettingsContent
+          onDone={() => setOpen(false)}
+          reserveRef={reserveRef}
+          cdiRef={cdiRef}
+        />
       </DialogContent>
     </Dialog>
   )

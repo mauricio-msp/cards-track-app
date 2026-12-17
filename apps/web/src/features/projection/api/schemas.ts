@@ -64,8 +64,15 @@ export const IncomeSchema = z.object({
     calculateTaxes: z.boolean(),
     dependents: z.number(),
     salaryPayDay: z.number().nullable(), // null = last business day
-    savingsBalance: z.number(), // account balance on balanceDate
     balanceDate: z.string().nullable(),
+    /** Emergency reserve on balanceDate; null = not tracked */
+    emergencyReserve: z.number().nullable(),
+    /** On salary day, what is left in the account goes to the reserve */
+    saveSurplus: z.boolean(),
+    /** Annual CDI in hundredths of a percent (1490 = 14,90%); null = no yield */
+    cdiAnnualRate: z.number().nullable(),
+    /** Share of the CDI the reserve earns, hundredths of a percent (10000 = 100%) */
+    cdiPercentage: z.number().nullable(),
   }),
   salaries: z.array(SalarySchema),
   deductions: z.array(DeductionSchema),
@@ -87,6 +94,12 @@ const SalaryBreakdownSchema = PayslipSchema.extend({
   payDate: z.string(),
 })
 
+export const ReserveWithdrawalSchema = z.object({
+  eventId: z.string(),
+  date: z.string(),
+  amount: z.number(),
+})
+
 export const FlowSchema = z.object({
   openingBalance: z.number(),
   receipts: z.array(CashEventSchema),
@@ -95,6 +108,25 @@ export const FlowSchema = z.object({
   closingBalance: z.number(),
   lowestBalance: z.number(),
   lowestBalanceDate: z.string().nullable(),
+  /** Emergency reserve at the start/end of the month; null = not tracked (no limit) */
+  reserveOpening: z.number().nullable(),
+  reserveClosing: z.number().nullable(),
+  /** Total taken from the reserve this month */
+  reserveUsed: z.number(),
+  /** One withdrawal per bill that would have left the account below zero */
+  reserveWithdrawals: z.array(ReserveWithdrawalSchema),
+  reserveDepletedOn: z.string().nullable(),
+  /** What was left in the account and went to the reserve on salary day; null = nothing sent */
+  reserveDeposit: z.object({ date: z.string(), amount: z.number() }).nullable(),
+  /**
+   * Part of the surplus kept in the account on salary day because the cycle up to the next salary
+   * is short of it; `shortfallDate` = day of that deepest shortfall. null = nothing kept
+   */
+  reserveRetained: z
+    .object({ date: z.string(), amount: z.number(), shortfallDate: z.string().nullable() })
+    .nullable(),
+  /** Yield credited to the reserve on the last day of the month */
+  reserveYield: z.number(),
 })
 
 export const ProjectionMonthSchema = z.object({
@@ -113,11 +145,24 @@ export const ProjectionSchema = z.object({
   memberId: z.string().nullable(),
   /** Events on or before this date are already in the opening balance */
   balanceDate: z.string(),
+  /** Reserve on balanceDate; null = not tracked or period before it */
+  emergencyReserve: z.number().nullable(),
+  reserveRule: z.object({
+    /** false = period before the reserve month: no deposit or yield simulated */
+    simulated: z.boolean(),
+    saveSurplus: z.boolean(),
+    cdiAnnualRate: z.number().nullable(),
+    cdiPercentage: z.number().nullable(),
+  }),
   months: z.array(ProjectionMonthSchema),
 })
 
 export type CashEvent = z.infer<typeof CashEventSchema>
 export type Flow = z.infer<typeof FlowSchema>
+export type ReserveWithdrawal = z.infer<typeof ReserveWithdrawalSchema>
+export type ReserveDeposit = NonNullable<Flow['reserveDeposit']>
+export type ReserveRetained = NonNullable<Flow['reserveRetained']>
+export type ReserveRule = z.infer<typeof ProjectionSchema>['reserveRule']
 export type VacationEstimate = z.infer<typeof VacationEstimateSchema>
 export type Payslip = z.infer<typeof PayslipSchema>
 export type Salary = z.infer<typeof SalarySchema>

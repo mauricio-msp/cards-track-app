@@ -39,10 +39,30 @@ export const updateIncomeSettingsDto = z
       .max(31, 'Dia do pagamento inválido')
       .nullable()
       .optional(),
-    /** Account balance today (cents); the server records today as its date */
-    savingsBalance: z
-      .number({ error: 'Saldo em conta inválido' })
-      .int('Saldo em conta deve ser em centavos (inteiro)')
+    /** Emergency reserve at the start of the current month (cents); null stops tracking it */
+    emergencyReserve: z
+      .number({ error: 'Saldo da reserva inválido' })
+      .int('Saldo da reserva deve ser em centavos (inteiro)')
+      .min(0, 'Saldo da reserva não pode ser negativo')
+      .nullable()
+      .optional(),
+    /** Send what is left in the account to the reserve on salary day */
+    saveSurplus: z.boolean({ error: 'Opção de guardar a sobra inválida' }).optional(),
+    /** Annual CDI rate in hundredths of a percent (1490 = 14.90%); null = no yield */
+    cdiAnnualRate: z
+      .number({ error: 'Taxa do CDI inválida' })
+      .int('Taxa do CDI inválida')
+      .min(1, 'Taxa do CDI inválida')
+      .max(10000, 'Taxa do CDI inválida')
+      .nullable()
+      .optional(),
+    /** Share of the CDI the reserve earns, hundredths of a percent (10000 = 100%) */
+    cdiPercentage: z
+      .number({ error: 'Percentual do CDI inválido' })
+      .int('Percentual do CDI inválido')
+      .min(1, 'Percentual do CDI inválido')
+      .max(100000, 'Percentual do CDI inválido')
+      .nullable()
       .optional(),
   })
   .refine(d => Object.values(d).some(v => v !== undefined), {
@@ -228,8 +248,11 @@ export const incomeResponse = z.object({
     calculateTaxes: z.boolean(),
     dependents: z.number(),
     salaryPayDay: z.number().nullable(),
-    savingsBalance: z.number(),
     balanceDate: z.string().nullable(),
+    emergencyReserve: z.number().nullable(),
+    saveSurplus: z.boolean(),
+    cdiAnnualRate: z.number().nullable(),
+    cdiPercentage: z.number().nullable(),
   }),
   salaries: z.array(salaryResponse),
   deductions: z.array(deductionResponse),
@@ -261,6 +284,21 @@ const flowResponse = z.object({
   closingBalance: z.number(),
   lowestBalance: z.number(),
   lowestBalanceDate: z.string().nullable(),
+  reserveOpening: z.number().nullable(),
+  reserveClosing: z.number().nullable(),
+  reserveUsed: z.number(),
+  reserveWithdrawals: z.array(
+    z.object({ eventId: z.string(), date: z.string(), amount: z.number() }),
+  ),
+  reserveDepletedOn: z.string().nullable(),
+  /** Sent to the reserve on salary day; null = nothing sent */
+  reserveDeposit: z.object({ date: z.string(), amount: z.number() }).nullable(),
+  /** Part of the surplus kept in the account for the next cycle; null = nothing kept */
+  reserveRetained: z
+    .object({ date: z.string(), amount: z.number(), shortfallDate: z.string().nullable() })
+    .nullable(),
+  /** Yield credited on the last day of the month (0 = not tracked / no rate) */
+  reserveYield: z.number(),
 })
 export const projectionMonthResponse = z.object({
   month: z.number(),
@@ -277,6 +315,16 @@ export const projectionResponse = z.object({
   memberId: z.string().nullable(),
   /** Date the opening balance refers to; events on/before it are already in the balance */
   balanceDate: z.string(),
+  /** Reserve balance on balanceDate; null = not tracked (no limit) */
+  emergencyReserve: z.number().nullable(),
+  /** User's surplus/yield settings (rates in hundredths of a percent) */
+  reserveRule: z.object({
+    /** false = period before the reserve month: no deposit or yield simulated, whatever the settings */
+    simulated: z.boolean(),
+    saveSurplus: z.boolean(),
+    cdiAnnualRate: z.number().nullable(),
+    cdiPercentage: z.number().nullable(),
+  }),
   months: z.array(projectionMonthResponse),
 })
 
