@@ -4,8 +4,8 @@ import { BadgeDollarSign, CreditCard, Landmark, PlusCircle, User } from 'lucide-
 import { Suspense } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
+import { CardRail } from '@/components/card-rail'
 import { Button } from '@/components/ui/button'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import { Details } from '@/features/credit-card/components/details'
 import { CardError } from '@/features/credit-card/components/error/card-error'
 import { CreatePurchaseForm } from '@/features/credit-card/components/forms'
@@ -30,15 +30,12 @@ export function Overview() {
         <PurchasesFilter />
       </div>
 
-      <ScrollArea
-        className="-mx-4 sm:mx-0"
-        viewportClassName="px-4 scroll-px-4 lg:px-0 lg:scroll-px-0 snap-x snap-mandatory lg:snap-none"
-      >
-        <div className="flex lg:grid lg:grid-cols-4 gap-4 pb-3 lg:pb-0">
-          {/* Mobile carousel: slides sized to the screen so their content wraps (BUG-03);
-              the detail card keeps its natural height instead of stretching to its
-              neighbour and opening an empty gap (BUG-01) */}
-          <div className="w-[calc(100vw-3rem)] max-w-md shrink-0 snap-start lg:w-auto lg:max-w-none lg:col-span-3 lg:self-start">
+      <CardRail>
+        <div className="flex gap-4 pb-3 after:block after:w-px after:shrink-0 after:content-[''] lg:grid lg:grid-cols-4 lg:pb-0 lg:after:hidden">
+          {/* Mobile carousel: slides sized to the screen so their content wraps (BUG-03).
+              Both cards stretch to the same height; the detail card anchors its limit +
+              footer block to the bottom so the extra space never opens a gap (BUG-01) */}
+          <div className="w-[calc(100vw-3rem)] max-w-md shrink-0 snap-start *:h-full lg:col-span-3 lg:w-auto lg:max-w-none">
             <QueryErrorResetBoundary>
               {({ reset }) => (
                 <ErrorBoundary
@@ -59,7 +56,7 @@ export function Overview() {
               )}
             </QueryErrorResetBoundary>
           </div>
-          <div className="w-[calc(100vw-3rem)] max-w-md shrink-0 snap-start lg:w-auto lg:max-w-none lg:col-span-1 *:h-full">
+          <div className="w-[calc(100vw-3rem)] max-w-md shrink-0 snap-start *:h-full lg:col-span-1 lg:w-auto lg:max-w-none">
             <QueryErrorResetBoundary>
               {({ reset }) => (
                 <ErrorBoundary
@@ -81,16 +78,16 @@ export function Overview() {
             </QueryErrorResetBoundary>
           </div>
         </div>
-      </ScrollArea>
+      </CardRail>
 
       <CreatePurchaseForm>
-        <Button variant="outline" className="md:self-start my-3 cursor-pointer">
+        <Button variant="outline" className="my-3 cursor-pointer md:self-start">
           <PlusCircle />
           Adicionar despesa
         </Button>
       </CreatePurchaseForm>
 
-      <div className="flex-1 grid auto-rows-min gap-4 grid-cols-1 lg:grid-cols-2 xl:grid-cols-4">
+      <div className="grid flex-1 auto-rows-min grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-4">
         <QueryErrorResetBoundary>
           {({ reset }) => (
             <ErrorBoundary
@@ -99,7 +96,7 @@ export function Overview() {
                 <CardError
                   title="Despesas do Cartão"
                   icon={CreditCard}
-                  className="col-span-1 lg:col-span-2 xl:col-span-3 sm:border"
+                  className="col-span-1 sm:border lg:col-span-2 xl:col-span-3"
                   {...props}
                 />
               )}

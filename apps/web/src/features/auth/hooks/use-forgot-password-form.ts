@@ -3,6 +3,7 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { authErrorMessage } from '@/features/auth/lib/auth-error-message'
 import { authClient } from '@/lib/auth-client'
 
 const ForgotPasswordFormSchema = z.object({
@@ -23,15 +24,15 @@ export function useForgotPasswordForm() {
   } = form
 
   async function onForgotPassword({ email }: ForgotPasswordFormData) {
-    const { data, error } = await authClient.requestPasswordReset({
+    const { error } = await authClient.requestPasswordReset({
       email,
       redirectTo: 'http://localhost:5173/reset-password',
     })
 
     if (error) {
-      toast.error(error.message)
+      toast.error(authErrorMessage(error))
     } else {
-      toast.success(data.message)
+      toast.success('Se o e-mail estiver cadastrado, você receberá um link para redefinir a senha.')
     }
 
     reset({ email: '' })

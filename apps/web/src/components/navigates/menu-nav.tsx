@@ -1,5 +1,5 @@
-import type { LucideIcon } from 'lucide-react'
-
+import { LoopIcon } from '@/components/icons/loop-icon'
+import type { NavItem } from '@/components/navigates/nav-items'
 import {
   SidebarGroup,
   SidebarGroupLabel,
@@ -8,15 +8,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 
-export function MenuNav({
-  items,
-}: {
-  items: {
-    url: string
-    icon: LucideIcon
-    name: string
-  }[]
-}) {
+export function MenuNav({ items }: { items: NavItem[] }) {
   return (
     <SidebarGroup>
       <SidebarGroupLabel>Menu</SidebarGroupLabel>
@@ -24,10 +16,11 @@ export function MenuNav({
         {items.map(item => (
           <SidebarMenuItem key={item.name}>
             <SidebarMenuButton
-              // biome-ignore lint/a11y/useAnchorContent: the anchor receives the button children via render
+              data-icon-trigger
+              // oxlint-disable-next-line jsx-a11y/control-has-associated-label -- the anchor receives the button children via render
               render={<a href={item.url} />}
             >
-              <item.icon />
+              <LoopIcon icon={item.icon} className="text-primary" />
               <span>{item.name}</span>
             </SidebarMenuButton>
           </SidebarMenuItem>

@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { CirclePlus, Plus, UserRoundX, Users } from 'lucide-react'
+import { CirclePlus, Plus, UserRoundX } from 'lucide-react'
 
+import { UsersIcon } from '@/components/icons/animated/users'
+import { LoopIcon } from '@/components/icons/loop-icon'
 import { Avatar, AvatarFallback } from '@/components/ui/avatar'
 import { Button } from '@/components/ui/button'
 import {
@@ -40,8 +42,8 @@ export function MembersNav() {
 
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>
-        <Users className="mr-2" />
+      <SidebarGroupLabel data-icon-trigger>
+        <LoopIcon icon={UsersIcon} className="mr-2 text-primary" />
         Membros ({sortedMembers.length})
         <CreateMemberForm>
           <Button size="icon-sm" variant="ghost" className="ml-auto cursor-pointer">
@@ -58,11 +60,13 @@ export function MembersNav() {
               }
             >
               <Avatar size="sm">
-                <AvatarFallback>{getInitials(member.name)}</AvatarFallback>
+                <AvatarFallback className="icon-tile text-primary">
+                  {getInitials(member.name)}
+                </AvatarFallback>
               </Avatar>
-              <div className="flex flex-col min-w-0">
+              <div className="flex min-w-0 flex-col">
                 <span className="truncate leading-tight">{member.name}</span>
-                <span className="text-muted-foreground text-xs lowercase leading-tight">
+                <span className="text-xs leading-tight text-muted-foreground lowercase">
                   {member.relationship}
                 </span>
               </div>
@@ -71,7 +75,7 @@ export function MembersNav() {
         ))}
 
         {!members.length && (
-          <Empty className="p-2 md:p-2 border border-dashed mt-2">
+          <Empty className="mt-2 border border-dashed p-2 md:p-2">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <UserRoundX />

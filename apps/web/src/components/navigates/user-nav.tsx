@@ -1,6 +1,8 @@
 import { useNavigate, useRouteContext } from '@tanstack/react-router'
-import { ChevronsUpDown, LogOut } from 'lucide-react'
 
+import { ChevronsUpDownIcon } from '@/components/icons/animated/chevrons-up-down'
+import { LogoutIcon } from '@/components/icons/animated/logout'
+import { LoopIcon } from '@/components/icons/loop-icon'
 import { ModeToggle } from '@/components/mode-toggle'
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar'
 import {
@@ -40,19 +42,22 @@ export function UserNav() {
             render={
               <SidebarMenuButton
                 size="lg"
+                data-icon-trigger
                 className="data-popup-open:bg-sidebar-accent data-popup-open:text-sidebar-accent-foreground"
               />
             }
           >
             <Avatar className="h-8 w-8 rounded-lg">
               <AvatarImage src={user.image ?? ''} alt={user.name} />
-              <AvatarFallback className="rounded-lg">{getInitialLetters(user.name)}</AvatarFallback>
+              <AvatarFallback className="rounded-lg icon-tile text-primary">
+                {getInitialLetters(user.name)}
+              </AvatarFallback>
             </Avatar>
             <div className="grid flex-1 text-left text-sm leading-tight">
               <span className="truncate font-medium">{user.name}</span>
               <span className="truncate text-xs">{user.email}</span>
             </div>
-            <ChevronsUpDown className="ml-auto size-4" />
+            <LoopIcon icon={ChevronsUpDownIcon} className="ml-auto" />
           </DropdownMenuTrigger>
           <DropdownMenuContent
             className="w-(--anchor-width) min-w-56 rounded-lg"
@@ -65,7 +70,7 @@ export function UserNav() {
                 <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
                   <Avatar className="h-8 w-8 rounded-lg">
                     <AvatarImage src={user.image ?? ''} alt={user.name} />
-                    <AvatarFallback className="rounded-lg">
+                    <AvatarFallback className="rounded-lg icon-tile text-primary">
                       {getInitialLetters(user.name)}
                     </AvatarFallback>
                   </Avatar>
@@ -88,10 +93,11 @@ export function UserNav() {
             <DropdownMenuItem
               className="cursor-pointer"
               variant="destructive"
+              data-icon-trigger
               onClick={handleSignOut}
             >
-              <LogOut />
-              Log out
+              <LoopIcon icon={LogoutIcon} />
+              Sair
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>

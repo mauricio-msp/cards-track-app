@@ -37,7 +37,7 @@ export function CardsCard() {
         <CardHeader className="justify-items-start">
           <div>
             <CardTitle className="flex items-center gap-2">
-              <CreditCard className="size-4" />
+              <CreditCard className="size-4 text-primary" />
               Cartões
             </CardTitle>
             <CardDescription>Gerencie seus cartões de crédito cadastrados.</CardDescription>
@@ -54,19 +54,19 @@ export function CardsCard() {
             <React.Fragment key={card.id}>
               {index > 0 && <Separator />}
               <div className="flex items-center gap-3 py-3">
-                <div className="size-9 rounded-lg bg-muted/50 grid place-items-center shrink-0">
+                <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted/50">
                   {creditCards
                     .find(cc => cc.name.toLowerCase() === card.name.toLowerCase())
                     ?.icon({}) ?? <CreditCard className="size-4 text-muted-foreground" />}
                 </div>
-                <div className="flex flex-col flex-1 min-w-0">
-                  <span className="text-sm font-medium capitalize truncate">{card.name}</span>
+                <div className="flex min-w-0 flex-1 flex-col">
+                  <span className="truncate text-sm font-medium capitalize">{card.name}</span>
                   <span className="text-xs text-muted-foreground">
                     Limite:{' '}
                     <HiddenValue placeholder="****">{formatPrice(card.limit / 100)}</HiddenValue>
                   </span>
                 </div>
-                <div className="flex items-center gap-2 shrink-0">
+                <div className="flex shrink-0 items-center gap-2">
                   <UpdateCardForm card={card}>
                     <Button variant="outline" size="sm" className="min-w-20" disabled={isDeleting}>
                       <Pencil className="size-3.5" />
@@ -89,7 +89,7 @@ export function CardsCard() {
           ))}
 
           {cards.length === 0 && (
-            <p className="text-sm text-muted-foreground py-4 text-center">
+            <p className="py-4 text-center text-sm text-muted-foreground">
               Nenhum cartão cadastrado.
             </p>
           )}

@@ -1,18 +1,12 @@
 import { QueryErrorResetBoundary } from '@tanstack/react-query'
 import { Link } from '@tanstack/react-router'
-import {
-  ChartNoAxesCombined,
-  Command,
-  HandCoins,
-  LayoutDashboard,
-  ReceiptText,
-  Settings2,
-} from 'lucide-react'
 import { type ComponentProps, Suspense } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
+import { LogoMark } from '@/components/brand/logo-mark'
 import { CardsNav, MembersNav, MenuNav, UserNav } from '@/components/navigates'
 import { CardsNavError, MembersNavError } from '@/components/navigates/error'
+import { NAV_ITEMS } from '@/components/navigates/nav-items'
 import { CardsNavSkeleton, MembersNavSkeleton } from '@/components/navigates/skeleton'
 import {
   Sidebar,
@@ -24,35 +18,7 @@ import {
   SidebarMenuItem,
 } from '@/components/ui/sidebar'
 
-const data = {
-  navMenu: [
-    {
-      url: '/dashboard',
-      name: 'Dashboard',
-      icon: LayoutDashboard,
-    },
-    {
-      url: '/coverages',
-      name: 'Coberturas',
-      icon: HandCoins,
-    },
-    {
-      url: '/fixed-expenses',
-      name: 'Despesas fixas',
-      icon: ReceiptText,
-    },
-    {
-      url: '/projection',
-      name: 'Projeção',
-      icon: ChartNoAxesCombined,
-    },
-    {
-      url: '/settings',
-      name: 'Configurações',
-      icon: Settings2,
-    },
-  ],
-}
+const MENU_ITEMS = Object.values(NAV_ITEMS)
 
 export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
   return (
@@ -60,13 +26,13 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
       <SidebarHeader>
         <SidebarMenu>
           <SidebarMenuItem>
-            <SidebarMenuButton size="lg" render={<Link to="/dashboard" />}>
-              <div className="bg-sidebar-primary text-sidebar-primary-foreground flex aspect-square size-8 items-center justify-center rounded-lg">
-                <Command className="size-4" />
-              </div>
+            <SidebarMenuButton size="lg" className="group/logo" render={<Link to="/dashboard" />}>
+              <LogoMark className="size-10! group-data-[collapsible=icon]:size-8!" />
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-medium">Cards.Track Inc</span>
-                <span className="truncate text-xs text-muted-foreground">Application</span>
+                <span className="truncate font-semibold tracking-tight">
+                  acerto<span className="text-muted-foreground">.app</span>
+                </span>
+                <span className="truncate text-xs text-muted-foreground">Controle de cartões</span>
               </div>
             </SidebarMenuButton>
           </SidebarMenuItem>
@@ -74,7 +40,7 @@ export function AppSidebar({ ...props }: ComponentProps<typeof Sidebar>) {
       </SidebarHeader>
 
       <SidebarContent className="divide-y">
-        <MenuNav items={data.navMenu} />
+        <MenuNav items={MENU_ITEMS} />
 
         <QueryErrorResetBoundary>
           {({ reset }) => (

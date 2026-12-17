@@ -1,5 +1,4 @@
-import { Settings2 } from 'lucide-react'
-
+import { NAV_ITEMS } from '@/components/navigates/nav-items'
 import { PageHeader } from '@/components/page-header'
 import { Badge } from '@/components/ui/badge'
 import { useCards } from '@/features/credit-card/hooks'
@@ -15,10 +14,8 @@ export function SettingsHeader() {
 
   return (
     <PageHeader>
-      <PageHeader.Icon>
-        <Settings2 />
-      </PageHeader.Icon>
-      <PageHeader.Title>Configurações</PageHeader.Title>
+      <PageHeader.Icon icon={NAV_ITEMS.settings.icon} />
+      <PageHeader.Title>{NAV_ITEMS.settings.name}</PageHeader.Title>
       <PageHeader.Description>
         Gerencie seu perfil, membros, cartões e preferências do app.
       </PageHeader.Description>

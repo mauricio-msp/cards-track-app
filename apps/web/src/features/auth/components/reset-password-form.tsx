@@ -54,7 +54,11 @@ export function ResetPasswordForm({ className, ...props }: React.ComponentProps<
                 )}
               </Field>
               <Field>
-                <Button type="submit" disabled={isSubmitting} className="cursor-pointer">
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="cursor-pointer bg-brand-gradient bg-clip-border shadow-lg shadow-primary/25"
+                >
                   {isSubmitting ? (
                     <Loader className="size-4 animate-spin" />
                   ) : (

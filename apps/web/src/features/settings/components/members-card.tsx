@@ -31,7 +31,7 @@ export function MembersCard() {
     <Card>
       <CardHeader className="justify-items-start">
         <CardTitle className="flex items-center gap-2">
-          <Users className="size-4" />
+          <Users className="size-4 text-primary" />
           Membros
         </CardTitle>
         <CardDescription>Gerencie os membros cadastrados para divisão de despesas.</CardDescription>
@@ -48,12 +48,12 @@ export function MembersCard() {
             {index > 0 && <Separator />}
             <div className="flex items-center gap-3 py-3">
               <Avatar className="size-9">
-                <AvatarFallback className="text-sm">
+                <AvatarFallback className="icon-tile text-sm text-primary">
                   {getInitialLetters(member.name)}
                 </AvatarFallback>
               </Avatar>
-              <div className="flex flex-col flex-1 min-w-0">
-                <span className="text-sm font-medium truncate inline-flex items-center gap-1">
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="inline-flex items-center gap-1 truncate text-sm font-medium">
                   {member.name}{' '}
                   {member.relationship === 'Titular' && <Star className="size-3 text-amber-400" />}
                 </span>
@@ -61,7 +61,7 @@ export function MembersCard() {
                   {member.relationship}
                 </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex shrink-0 items-center gap-2">
                 <UpdateMemberForm member={member}>
                   <Button variant="outline" size="sm" className="min-w-20">
                     <Pencil className="size-3.5" />
@@ -85,7 +85,7 @@ export function MembersCard() {
         ))}
 
         {sortedMembers.length === 0 && (
-          <p className="text-sm text-muted-foreground py-4 text-center">
+          <p className="py-4 text-center text-sm text-muted-foreground">
             Nenhum membro cadastrado.
           </p>
         )}

@@ -61,19 +61,19 @@ export function PurchasesMembersList({ cardId }: { cardId: string }) {
     <Card
       data-few={purchases.length === 0}
       data-many={purchases.length >= 3}
-      className="col-span-1 lg:col-span-2 xl:col-span-1 sticky top-4 data-[few=true]:min-h-109 data-[many=true]:self-start"
+      className="sticky top-4 col-span-1 data-[few=true]:min-h-109 data-[many=true]:self-start lg:col-span-2 xl:col-span-1"
     >
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <User />
           Total por Pessoa
         </CardTitle>
-        <CardDescription className="hidden text-muted-foreground text-sm sm:flex">
+        <CardDescription className="hidden text-sm text-muted-foreground sm:flex">
           Distribuição do total da fatura entre os membros para o período selecionado.
         </CardDescription>
       </CardHeader>
 
-      <CardContent className="flex-1 flex flex-col gap-4">
+      <CardContent className="flex flex-1 flex-col gap-4">
         {Object.values(memberByPurchases)
           .sort((a, b) => b.installmentAmount - a.installmentAmount)
           .map(member => {
@@ -89,7 +89,9 @@ export function PurchasesMembersList({ cardId }: { cardId: string }) {
               >
                 <div className="flex items-center gap-2">
                   <Avatar>
-                    <AvatarFallback>{getInitialLetters(member.name)}</AvatarFallback>
+                    <AvatarFallback className="icon-tile text-primary">
+                      {getInitialLetters(member.name)}
+                    </AvatarFallback>
                   </Avatar>
                   <div className="flex flex-col">
                     <span className="text-sm">{member.name}</span>
@@ -98,8 +100,8 @@ export function PurchasesMembersList({ cardId }: { cardId: string }) {
                     </span>
                   </div>
 
-                  <div className="flex flex-col text-right ml-auto">
-                    <HiddenValue className="w-16 h-4 mb-0.5">
+                  <div className="ml-auto flex flex-col text-right">
+                    <HiddenValue className="mb-0.5 h-4 w-16">
                       <span className="text-sm font-semibold">
                         {formatPrice(member.installmentAmount / 100)}
                       </span>
@@ -124,7 +126,7 @@ export function PurchasesMembersList({ cardId }: { cardId: string }) {
 
             <div className="flex items-center justify-between">
               <span className="text-lg">Total Geral</span>
-              <HiddenValue className="w-24 h-7">
+              <HiddenValue className="h-7 w-24">
                 <span className="text-xl font-semibold text-destructive">
                   {formatPrice(totalAmountMonth / 100)}
                 </span>
@@ -132,7 +134,7 @@ export function PurchasesMembersList({ cardId }: { cardId: string }) {
             </div>
           </>
         ) : (
-          <Empty className="px-2 py-8 border border-dashed">
+          <Empty className="border border-dashed px-2 py-8">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <UserX />

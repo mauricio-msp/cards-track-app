@@ -1,11 +1,12 @@
 import { QueryErrorResetBoundary } from '@tanstack/react-query'
 import { createFileRoute } from '@tanstack/react-router'
-import { CreditCard, LayoutDashboard, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
+import { CreditCard, TrendingDown, TrendingUp, Wallet } from 'lucide-react'
 import { Suspense } from 'react'
 import { ErrorBoundary } from 'react-error-boundary'
 
+import { CardRail } from '@/components/card-rail'
+import { NAV_ITEMS } from '@/components/navigates/nav-items'
 import { PageHeader } from '@/components/page-header'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   DashboardCardError,
   DashboardCardSkeleton,
@@ -19,7 +20,7 @@ import {
 import { PurchasesTrendChartError } from '@/features/dashboard/components/chart/error'
 
 export const Route = createFileRoute('/_app/dashboard')({
-  loader: () => ({ crumbs: ['Dashboard'] }),
+  loader: () => ({ crumbs: [NAV_ITEMS.dashboard.name] }),
   head: () => ({
     meta: [
       {
@@ -57,18 +58,13 @@ function RouteComponent() {
   return (
     <div className="flex flex-1 flex-col gap-4 p-4 pt-0">
       <PageHeader>
-        <PageHeader.Icon>
-          <LayoutDashboard />
-        </PageHeader.Icon>
-        <PageHeader.Title>Dashboard</PageHeader.Title>
+        <PageHeader.Icon icon={NAV_ITEMS.dashboard.icon} />
+        <PageHeader.Title>{NAV_ITEMS.dashboard.name}</PageHeader.Title>
         <PageHeader.Description>Visão geral das suas dívidas e tendências.</PageHeader.Description>
       </PageHeader>
 
-      <ScrollArea
-        className="-mx-4 sm:mx-0"
-        viewportClassName="px-4 scroll-px-4 lg:px-0 lg:scroll-px-0 snap-x snap-mandatory lg:snap-none"
-      >
-        <div className="flex lg:grid lg:grid-cols-4 gap-4 pb-3 lg:pb-0">
+      <CardRail>
+        <div className="flex gap-4 pb-3 after:block after:w-px after:shrink-0 after:content-[''] lg:grid lg:grid-cols-4 lg:pb-0 lg:after:hidden">
           <div className="min-w-72 snap-start *:h-full">
             <GridCardWrapper
               title="Dívida Total"
@@ -98,7 +94,7 @@ function RouteComponent() {
             />
           </div>
         </div>
-      </ScrollArea>
+      </CardRail>
 
       <QueryErrorResetBoundary>
         {({ reset }) => (

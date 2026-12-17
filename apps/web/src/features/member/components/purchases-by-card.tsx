@@ -1,23 +1,21 @@
-import { useSearch } from '@tanstack/react-router'
 import type { LucideIcon } from 'lucide-react'
 import { BadgePlus, BanknoteX, Dot, History, Zap } from 'lucide-react'
-import React, { type ReactNode, Suspense, useMemo } from 'react'
+import React, { type ReactNode, useMemo } from 'react'
 
+import { CardRail } from '@/components/card-rail'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { Empty, EmptyDescription, EmptyHeader, EmptyMedia, EmptyTitle } from '@/components/ui/empty'
 import { HiddenValue } from '@/components/ui/hidden-value'
-import { ScrollArea, ScrollBar } from '@/components/ui/scroll-area'
+import { ScrollArea } from '@/components/ui/scroll-area'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { Competence } from '@/features/credit-card/components/competence'
 import { MemberFixedExpenseCard } from '@/features/fixed-expenses/components/member-fixed-expense-card'
 import { useMemberFixedExpenses } from '@/features/fixed-expenses/hooks/use-fixed-expenses'
-import { MemberCoveragesDialog } from '@/features/member-coverages/components/member-coverages-dialog'
 import { MemberPaymentsDialog } from '@/features/member-payments/components/member-payments-dialog'
-import { useMemberPayments } from '@/features/member-payments/hooks/use-member-payments'
 import { useMemberPurchases } from '@/features/member/hooks/use-member-purchases'
 import { usePublicMemberPurchases } from '@/features/member/hooks/use-public-member-purchases'
-import { formatPrice, isPastPeriod } from '@/lib/utils'
+import { formatPrice } from '@/lib/utils'
 
 type PurchaseItemProps = {
   id: string
@@ -84,11 +82,11 @@ function PurchaseItem({ purchase }: { purchase: PurchaseItemProps }) {
   return (
     <div
       key={purchase.id}
-      className="py-4 px-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 dark:bg-background bg-muted not-last:mb-2 rounded-xl border border-accent"
+      className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-0.5 rounded-xl border border-accent bg-muted px-2 py-4 not-last:mb-2 dark:bg-background"
     >
-      <div className="flex items-center gap-2 min-w-0">
+      <div className="flex min-w-0 items-center gap-2">
         <Tooltip>
-          <TooltipTrigger render={<p ref={descRef} className="text-sm text-primary truncate" />}>
+          <TooltipTrigger render={<p ref={descRef} className="truncate text-sm text-primary" />}>
             {purchase.description}
           </TooltipTrigger>
           {isTruncated && <TooltipContent side="top">{purchase.description}</TooltipContent>}
@@ -103,11 +101,11 @@ function PurchaseItem({ purchase }: { purchase: PurchaseItemProps }) {
           ))}
       </div>
 
-      <div className="text-right self-center">
+      <div className="self-center text-right">
         {purchase.isPublic ? (
           <p className="text-sm font-semibold">{formatPrice(purchase.installmentsAmount / 100)}</p>
         ) : (
-          <HiddenValue className="w-20 h-5 dark:bg-muted-foreground/20 ml-auto">
+          <HiddenValue className="ml-auto h-5 w-20 dark:bg-muted-foreground/20">
             <p className="text-sm font-semibold">
               {formatPrice(purchase.installmentsAmount / 100)}
             </p>
@@ -115,7 +113,7 @@ function PurchaseItem({ purchase }: { purchase: PurchaseItemProps }) {
         )}
       </div>
 
-      <div className="text-xs text-muted-foreground flex items-center flex-wrap gap-x-0.5 gap-y-0">
+      <div className="flex flex-wrap items-center gap-x-0.5 gap-y-0 text-xs text-muted-foreground">
         <span>
           {new Date(purchase.purchaseDate).toLocaleDateString('pt-BR', {
             timeZone: 'UTC',
@@ -140,7 +138,7 @@ function PurchaseItem({ purchase }: { purchase: PurchaseItemProps }) {
         )}
       </div>
 
-      <div className="text-right self-center">
+      <div className="self-center text-right">
         <span className="text-xs text-muted-foreground">
           {purchase.isPublic ? (
             <>Total: {formatPrice(purchase.amount / 100)}</>
@@ -156,58 +154,17 @@ function PurchaseItem({ purchase }: { purchase: PurchaseItemProps }) {
   )
 }
 
-function CoverageButton({
-  memberId,
-  cardId,
-  cardName,
-  targetMonth,
-  targetYear,
-  defaultOpen,
-  coverageTargetMonth,
-  coverageTargetYear,
-}: {
-  memberId: string
-  cardId: string
-  cardName: string
-  targetMonth: number
-  targetYear: number
-  defaultOpen?: boolean
-  coverageTargetMonth?: number
-  coverageTargetYear?: number
-}) {
-  const dialogMonth =
-    defaultOpen && coverageTargetMonth !== undefined ? coverageTargetMonth : targetMonth
-  const dialogYear =
-    defaultOpen && coverageTargetYear !== undefined ? coverageTargetYear : targetYear
-  const { data } = useMemberPayments({ memberId, cardId, targetMonth, targetYear })
-  const prefill =
-    data.remaining > 0 && !isPastPeriod(targetMonth, targetYear) ? data.remaining : undefined
-  return (
-    <MemberCoveragesDialog
-      memberId={memberId}
-      cardId={cardId}
-      cardName={cardName}
-      targetMonth={dialogMonth}
-      targetYear={dialogYear}
-      prefillAmountCents={prefill}
-      defaultOpen={defaultOpen}
-    />
-  )
-}
-
 type CardWithPurchases = ReturnType<typeof useMemberPurchases>['data']['cardsWithPurchases'][number]
 
 function PurchasesByCardView({
   memberId,
   cardsWithPurchases,
   isPublic = false,
-  coverageParams,
   extraCards = [],
 }: {
   memberId: string
   cardsWithPurchases: CardWithPurchases[]
   isPublic?: boolean
-  coverageParams?: { cardId: string; month: number; year: number }
   /** Cards rendered after the credit cards in the same carousel (e.g. fixed expenses). */
   extraCards?: ReactNode[]
 }) {
@@ -218,7 +175,7 @@ function PurchasesByCardView({
 
   if (!cardsWithPurchases.length && !extraCards.length) {
     return (
-      <Empty className="px-2 py-4 border border-dashed md:p-4">
+      <Empty className="border border-dashed px-2 py-4 md:p-4">
         <EmptyHeader>
           <EmptyMedia variant="icon">
             <BanknoteX />
@@ -233,54 +190,33 @@ function PurchasesByCardView({
   }
 
   return (
-    <ScrollArea
-      className="flex-1 min-h-0 -mx-4 sm:mx-0"
-      viewportClassName="px-4 scroll-px-4 lg:px-0 lg:scroll-px-0 snap-x snap-mandatory lg:snap-none"
-    >
-      <div className="flex h-full gap-4 pb-3 lg:pb-0 after:content-[''] after:block after:w-0.5 after:shrink-0 lg:after:hidden">
+    <CardRail className="min-h-0 flex-1">
+      <div className="flex h-full gap-4 pb-3 after:block after:w-0.5 after:shrink-0 after:content-[''] lg:pb-0 lg:after:hidden">
         {sortedCards.map(cwd => (
           <Card
             key={cwd.card.name}
-            className="w-xs md:w-md shrink-0 flex flex-col h-full gap-0 snap-start"
+            className="flex h-full w-xs shrink-0 snap-start flex-col gap-0 md:w-md"
           >
-            <CardHeader className="flex items-center gap-2 shrink-0 border-b justify-between">
+            <CardHeader className="flex shrink-0 items-center justify-between gap-2 border-b">
               <Competence
                 cardName={cwd.card.name}
                 targetMonth={cwd.card.targetMonth}
                 targetYear={cwd.card.targetYear}
               />
               {!isPublic && (
-                <div className="flex items-center gap-1">
-                  <MemberPaymentsDialog
-                    memberId={memberId}
-                    cardId={cwd.card.id}
-                    cardName={cwd.card.name}
-                    targetMonth={cwd.card.targetMonth}
-                    targetYear={cwd.card.targetYear}
-                  />
-                  <Suspense fallback={null}>
-                    <CoverageButton
-                      memberId={memberId}
-                      cardId={cwd.card.id}
-                      cardName={cwd.card.name}
-                      targetMonth={cwd.card.targetMonth}
-                      targetYear={cwd.card.targetYear}
-                      defaultOpen={coverageParams?.cardId === cwd.card.id}
-                      coverageTargetMonth={
-                        coverageParams?.cardId === cwd.card.id ? coverageParams.month : undefined
-                      }
-                      coverageTargetYear={
-                        coverageParams?.cardId === cwd.card.id ? coverageParams.year : undefined
-                      }
-                    />
-                  </Suspense>
-                </div>
+                <MemberPaymentsDialog
+                  memberId={memberId}
+                  cardId={cwd.card.id}
+                  cardName={cwd.card.name}
+                  targetMonth={cwd.card.targetMonth}
+                  targetYear={cwd.card.targetYear}
+                />
               )}
             </CardHeader>
 
-            <CardContent className="flex-1 min-h-0 p-0">
+            <CardContent className="min-h-0 flex-1 p-0">
               <ScrollArea className="size-full">
-                <div className="px-4 py-4 w-full">
+                <div className="w-full px-4 py-4">
                   {cwd.purchases
                     .sort(
                       (a, b) =>
@@ -293,21 +229,21 @@ function PurchasesByCardView({
               </ScrollArea>
             </CardContent>
 
-            <CardFooter className="border-t gap-4 justify-between shrink-0">
+            <CardFooter className="shrink-0 justify-between gap-4 border-t">
               <div className="flex flex-col">
                 <span className="text-sm">Total da compra</span>
                 <span className="text-xs text-muted-foreground">{cwd.card.name}</span>
               </div>
               {isPublic ? (
-                <span className="text-lg text-destructive font-semibold">
+                <span className="text-lg font-semibold text-destructive">
                   {formatPrice(
                     cwd.purchases.reduce((sum, purchase) => sum + purchase.installmentsAmount, 0) /
                       100,
                   )}
                 </span>
               ) : (
-                <HiddenValue className="w-24 h-7 dark:bg-muted-foreground/20">
-                  <span className="text-lg text-destructive font-semibold">
+                <HiddenValue className="h-7 w-24 dark:bg-muted-foreground/20">
+                  <span className="text-lg font-semibold text-destructive">
                     {formatPrice(
                       cwd.purchases.reduce(
                         (sum, purchase) => sum + purchase.installmentsAmount,
@@ -322,9 +258,7 @@ function PurchasesByCardView({
         ))}
         {extraCards}
       </div>
-
-      <ScrollBar orientation="horizontal" />
-    </ScrollArea>
+    </CardRail>
   )
 }
 
@@ -335,20 +269,10 @@ export function PurchasesByCard({ memberId }: { memberId: string }) {
     data: { cardsWithPurchases },
   } = useMemberPurchases(memberId)
 
-  const { coverageCardId, coverageMonth, coverageYear } = useSearch({
-    from: '/_app/members/$id',
-  })
-
-  const coverageParams =
-    coverageCardId && coverageMonth !== undefined && coverageYear !== undefined
-      ? { cardId: coverageCardId, month: coverageMonth, year: coverageYear }
-      : undefined
-
   return (
     <PurchasesByCardView
       memberId={memberId}
       cardsWithPurchases={cardsWithPurchases}
-      coverageParams={coverageParams}
       extraCards={fixedExpenseItems.map(item => (
         <MemberFixedExpenseCard
           key={`${item.fixedExpenseId}-${item.installment.number}`}

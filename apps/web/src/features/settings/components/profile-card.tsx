@@ -13,21 +13,23 @@ export function ProfileCard() {
     <Card>
       <CardHeader className="justify-items-start">
         <CardTitle className="flex items-center gap-2">
-          <User className="size-4" />
+          <User className="size-4 text-primary" />
           Perfil
         </CardTitle>
         <CardDescription>Informações da sua conta</CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="flex items-center gap-4 p-5 rounded-lg border bg-muted/20">
+        <div className="flex items-center gap-4 rounded-lg border bg-muted/20 p-5">
           <Avatar className="size-16">
             <AvatarImage src={user.image ?? ''} alt={user.name} />
-            <AvatarFallback className="text-lg">{getInitialLetters(user.name)}</AvatarFallback>
+            <AvatarFallback className="icon-tile text-lg text-primary">
+              {getInitialLetters(user.name)}
+            </AvatarFallback>
           </Avatar>
           <div className="flex flex-col gap-1">
             <p className="text-base font-medium">{user.name ?? '—'}</p>
             <p className="text-sm text-muted-foreground">{user.email ?? '—'}</p>
-            <Badge variant="secondary" className="w-fit mt-1">
+            <Badge variant="secondary" className="mt-1 w-fit">
               Conta pessoal
             </Badge>
           </div>

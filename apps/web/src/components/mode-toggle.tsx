@@ -1,44 +1,44 @@
-import { Monitor, Moon, Sun } from 'lucide-react'
-
+import { MonitorCheckIcon } from '@/components/icons/animated/monitor-check'
+import { MoonIcon } from '@/components/icons/animated/moon'
+import { SunIcon } from '@/components/icons/animated/sun'
+import { LoopIcon } from '@/components/icons/loop-icon'
 import { useTheme } from '@/components/providers/theme-provider'
 import { Button } from '@/components/ui/button'
 import { cn } from '@/lib/utils'
+
+const themeOptions = [
+  { value: 'light', label: 'Tema claro', icon: SunIcon },
+  { value: 'dark', label: 'Tema escuro', icon: MoonIcon },
+  { value: 'system', label: 'Tema do sistema', icon: MonitorCheckIcon },
+] as const
 
 export function ModeToggle({ className, ...props }: React.ComponentProps<'div'>) {
   const { theme, setTheme } = useTheme()
 
   return (
     <div
-      data-theme={theme}
+      role="group"
+      aria-label="Tema"
       className={cn(
-        'w-fit mx-auto group p-0.5 border rounded-full flex items-center justify-around gap-2.5',
+        'mx-auto flex w-fit items-center justify-around gap-2.5 rounded-full border p-0.5',
         className,
       )}
       {...props}
     >
-      <Button
-        variant="ghost"
-        className="size-6 group-data-[theme=light]:bg-input group-data-[theme=light]:border hover:bg-input! rounded-full cursor-pointer"
-        onClick={() => setTheme('light')}
-      >
-        <Sun className="text-foreground" />
-      </Button>
-
-      <Button
-        variant="ghost"
-        className="size-6 group-data-[theme=dark]:bg-input group-data-[theme=dark]:border hover:bg-input! rounded-full cursor-pointer"
-        onClick={() => setTheme('dark')}
-      >
-        <Moon className="text-foreground" />
-      </Button>
-
-      <Button
-        variant="ghost"
-        className="size-6 group-data-[theme=system]:bg-input group-data-[theme=system]:border hover:bg-input! rounded-full cursor-pointer"
-        onClick={() => setTheme('system')}
-      >
-        <Monitor className="text-foreground" />
-      </Button>
+      {themeOptions.map(({ value, label, icon }) => (
+        <Button
+          key={value}
+          variant="ghost"
+          size="icon-xs"
+          aria-label={label}
+          data-icon-trigger
+          aria-pressed={theme === value}
+          className="cursor-pointer rounded-full hover:bg-input! aria-pressed:border aria-pressed:bg-input"
+          onClick={() => setTheme(value)}
+        >
+          <LoopIcon icon={icon} className="text-foreground" />
+        </Button>
+      ))}
     </div>
   )
 }

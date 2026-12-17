@@ -1,9 +1,13 @@
 import { createFileRoute, Link, Outlet, redirect } from '@tanstack/react-router'
-import { CreditCard } from 'lucide-react'
 
+import { Logo } from '@/components/brand/logo'
+import { MspBadge } from '@/components/brand/msp-badge'
 import { ModeToggle } from '@/components/mode-toggle'
 import { FieldDescription } from '@/components/ui/field'
+import { AuthShowcase } from '@/features/auth/components/showcase/auth-showcase'
 import { authClient } from '@/lib/auth-client'
+
+const AUTHOR_URL = 'https://github.com/mauricio-msp'
 
 export const Route = createFileRoute('/_auth')({
   beforeLoad: async () => {
@@ -21,41 +25,33 @@ export const Route = createFileRoute('/_auth')({
 function RouteComponent() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
-      <div className="bg-muted relative hidden lg:block">
-        <img
-          src="/cards.track-light.png"
-          alt="Background cards"
-          className="absolute inset-0 h-full w-full object-cover dark:hidden"
-        />
+      <AuthShowcase className="hidden lg:flex" />
 
-        <img
-          src="/cards.track-dark.png"
-          alt="Background cards"
-          className="absolute inset-0 h-full w-full object-cover dark:block hidden"
-        />
-      </div>
-
-      <div className="relative flex flex-col gap-4 p-6 md:p-10">
-        <div className="flex justify-center gap-2 md:justify-start">
-          <Link to="/" className="flex items-center gap-2 font-medium">
-            <div className="bg-primary text-primary-foreground flex size-6 items-center justify-center rounded-md">
-              <CreditCard className="size-4" />
-            </div>
-            cards.track
+      <div className="relative flex flex-col gap-4 p-6 auth-surface md:p-10">
+        <div className="flex justify-center md:justify-start lg:hidden">
+          <Link
+            to="/"
+            aria-label="acerto.app - página inicial"
+            className="group/logo rounded-md focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+          >
+            <Logo />
           </Link>
         </div>
+
         <div className="flex flex-1 items-center justify-center">
           <div className="w-full max-w-sm space-y-6">
             <Outlet />
 
             <FieldDescription className="px-6 text-center">
-              By clicking continue, you agree to our <br />
-              <a href="#">Terms of Service</a> and <a href="#">Privacy Policy</a>.
+              Ao continuar, você concorda com os Termos de Uso e a Política de Privacidade.
             </FieldDescription>
           </div>
         </div>
 
-        <ModeToggle className="absolute bottom-3 self-center md:self-start" />
+        <footer className="flex flex-col-reverse items-center gap-3 md:min-h-9 md:flex-row md:justify-between">
+          <ModeToggle className="mx-0" />
+          <MspBadge href={AUTHOR_URL} />
+        </footer>
       </div>
     </div>
   )

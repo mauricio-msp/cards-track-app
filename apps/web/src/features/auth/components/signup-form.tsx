@@ -44,7 +44,7 @@ export function SignupForm({ className, ...props }: React.ComponentProps<'div'>)
                   id="email"
                   type="email"
                   disabled={isSubmitting}
-                  placeholder="m@example.com"
+                  placeholder="voce@email.com"
                   autoComplete="email"
                   {...register('email', { required: true })}
                 />
@@ -83,7 +83,11 @@ export function SignupForm({ className, ...props }: React.ComponentProps<'div'>)
                 )}
               </Field>
               <Field>
-                <Button type="submit" disabled={isSubmitting} className="cursor-pointer">
+                <Button
+                  type="submit"
+                  disabled={isSubmitting}
+                  className="cursor-pointer bg-brand-gradient bg-clip-border shadow-lg shadow-primary/25"
+                >
                   {isSubmitting ? (
                     <Loader className="size-4 animate-spin" />
                   ) : (

@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { authErrorMessage } from '@/features/auth/lib/auth-error-message'
 import { authClient } from '@/lib/auth-client'
 
 const ResetPasswordFormSchema = z
@@ -39,7 +40,7 @@ export function useResetPasswordForm() {
     })
 
     if (error) {
-      toast.error(error.message)
+      toast.error(authErrorMessage(error))
     } else {
       navigate({ to: '/' })
       toast.success('Senha redefinida com sucesso!')

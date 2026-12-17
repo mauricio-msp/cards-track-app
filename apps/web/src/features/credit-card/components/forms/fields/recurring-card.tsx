@@ -33,15 +33,15 @@ export function RecurringCard({
     <div
       data-active={isRecurring || undefined}
       data-disabled={installmentsEnabled || undefined}
-      className="border rounded-lg p-3 flex flex-col gap-3 transition-colors data-active:border-primary/50 data-active:bg-primary/5 data-disabled:pointer-events-none data-disabled:opacity-50"
+      className="flex flex-col gap-3 rounded-lg border p-3 transition-colors data-active:border-primary/50 data-active:bg-primary/5 data-disabled:pointer-events-none data-disabled:opacity-50"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-sm font-medium leading-tight flex items-center gap-1">
-            <Repeat className="size-4" />
+          <p className="flex items-center gap-1 text-sm leading-tight font-medium">
+            <Repeat className="size-4 text-primary" />
             Cobrança recorrente
           </p>
-          <span className="text-xs text-muted-foreground mt-0.5">Repetida todo mês.</span>
+          <span className="mt-0.5 text-xs text-muted-foreground">Repetida todo mês.</span>
         </div>
 
         <Switch
@@ -55,7 +55,7 @@ export function RecurringCard({
       {isRecurring && (
         <>
           <Separator />
-          <Field data-invalid={!!errors.billingDay} className="gap-1 w-28">
+          <Field data-invalid={!!errors.billingDay} className="w-28 gap-1">
             <FieldLabel htmlFor="billingDay">Dia do mês</FieldLabel>
             <InputGroup className="dark:bg-background">
               <InputGroupInput

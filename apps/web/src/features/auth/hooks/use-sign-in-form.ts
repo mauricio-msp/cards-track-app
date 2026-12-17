@@ -4,6 +4,7 @@ import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 import { z } from 'zod'
 
+import { authErrorMessage } from '@/features/auth/lib/auth-error-message'
 import { authClient } from '@/lib/auth-client'
 
 const SignInFormSchema = z.object({
@@ -35,7 +36,7 @@ export function useSignInForm() {
       {
         onError(context) {
           if (context.error) {
-            toast.error(context.error.message)
+            toast.error(authErrorMessage(context.error))
           } else {
             console.error('Falha no processo de login.')
           }

@@ -1,6 +1,8 @@
 import { Link } from '@tanstack/react-router'
-import { CirclePlus, CreditCard, Inbox, Plus } from 'lucide-react'
+import { CirclePlus, Inbox, Plus } from 'lucide-react'
 
+import { CreditCardIcon } from '@/components/icons/animated/credit-card'
+import { LoopIcon } from '@/components/icons/loop-icon'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -33,8 +35,8 @@ export function CardsNav() {
 
   return (
     <SidebarGroup className="group-data-[collapsible=icon]:hidden">
-      <SidebarGroupLabel>
-        <CreditCard className="mr-2" />
+      <SidebarGroupLabel data-icon-trigger>
+        <LoopIcon icon={CreditCardIcon} className="mr-2 text-primary" />
         Meus cartões ({sortedCards.length})
         <CreateCardForm>
           <Button size="icon-sm" variant="ghost" className="ml-auto cursor-pointer">
@@ -49,12 +51,12 @@ export function CardsNav() {
               render={<Link to="/credit-card/$id" params={{ id: card.id }} className="h-auto" />}
             >
               {creditCards?.find(cc => cc.name.toLowerCase() === card.name.toLowerCase())?.icon({})}
-              <div className="flex-1 flex items-center justify-between">
+              <div className="flex flex-1 items-center justify-between">
                 <span className="inline-flex items-center gap-1.5">
                   {card.name}
                   <InvoiceStatusIcon status={card.currentInvoice.status} />
                 </span>
-                <HiddenValue className="w-20 h-5">
+                <HiddenValue className="h-5 w-20">
                   <span className="inline-flex text-muted-foreground">
                     {formatPrice(card.limit / 100)}
                   </span>
@@ -65,7 +67,7 @@ export function CardsNav() {
         ))}
 
         {!cards.length && (
-          <Empty className="p-2 md:p-2 border border-dashed mt-2">
+          <Empty className="mt-2 border border-dashed p-2 md:p-2">
             <EmptyHeader>
               <EmptyMedia variant="icon">
                 <Inbox />

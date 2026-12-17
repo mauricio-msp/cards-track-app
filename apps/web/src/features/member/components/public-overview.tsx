@@ -16,10 +16,10 @@ export function MemberPublicOverview() {
   const { id } = useParams({ from: '/members/$id/public' })
 
   return (
-    <div className="flex flex-col h-svh overflow-hidden">
-      <header className="flex h-16 shrink-0 items-center justify-between px-4 border-b">
+    <div className="flex h-svh flex-col overflow-hidden">
+      <header className="flex h-16 shrink-0 items-center justify-between border-b px-4">
         <div className="flex items-center gap-3">
-          <span className="font-semibold">cards.tracks</span>
+          <span className="font-semibold">acerto.app</span>
           <Separator orientation="vertical" className="h-4!" />
           <Badge variant="secondary">
             <BookOpenCheck />
@@ -29,7 +29,7 @@ export function MemberPublicOverview() {
         <PublicPurchasesFilter />
       </header>
 
-      <div className="flex flex-col flex-1 gap-4 p-4 overflow-hidden min-w-0">
+      <div className="flex min-w-0 flex-1 flex-col gap-4 overflow-hidden p-4">
         <div className="shrink-0">
           <QueryErrorResetBoundary>
             {({ reset }) => (
@@ -49,7 +49,7 @@ export function MemberPublicOverview() {
 
         <Separator className="shrink-0" />
 
-        <div className="flex-1 min-h-0 flex flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <QueryErrorResetBoundary>
             {({ reset }) => (
               <ErrorBoundary

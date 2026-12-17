@@ -58,7 +58,7 @@ export function SignInForm({ className, ...props }: React.ComponentProps<'div'>)
                   id="email"
                   type="email"
                   disabled={isSubmitting || isLoadingWithGoogle}
-                  placeholder="m@example.com"
+                  placeholder="voce@email.com"
                   autoComplete="email"
                   aria-describedby={errors.email ? 'email-error' : undefined}
                   aria-invalid={!!errors.email}
@@ -75,7 +75,7 @@ export function SignInForm({ className, ...props }: React.ComponentProps<'div'>)
                   <FieldLabel htmlFor="password">Senha</FieldLabel>
                   <Link
                     to="/forgot-password"
-                    className="ml-auto text-sm underline-offset-4 hover:underline"
+                    className="ml-auto text-sm text-primary underline-offset-4 hover:underline"
                   >
                     Esqueceu sua senha?
                   </Link>
@@ -99,7 +99,7 @@ export function SignInForm({ className, ...props }: React.ComponentProps<'div'>)
                 <Button
                   type="submit"
                   disabled={isSubmitting || isLoadingWithGoogle}
-                  className="cursor-pointer"
+                  className="cursor-pointer bg-brand-gradient bg-clip-border shadow-lg shadow-primary/25"
                 >
                   {isSubmitting ? (
                     <Loader className="size-4 animate-spin" />

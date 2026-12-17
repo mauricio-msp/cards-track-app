@@ -1,7 +1,7 @@
 import { Pencil, RefreshCw, Trash2 } from 'lucide-react'
 import React, { useState } from 'react'
 
-// import { DeleteAlertDialog } from '@/components/delete-alert-dialog'
+import { ActionAlertDialog } from '@/components/action-alert-dialog'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -41,7 +41,7 @@ export function SubscriptionsCard() {
     data: { subscriptions },
   } = useSubscriptions()
 
-  const { mutateAsync: deleteFn } = useDeleteSubscription()
+  const { mutateAsync: deleteFn, isPending: isDeleting } = useDeleteSubscription()
   const { mutateAsync: updateFn, isPending: isUpdating } = useUpdateSubscription()
 
   const [deleteTarget, setDeleteTarget] = useState<{ id: string; name: string } | null>(null)
@@ -71,7 +71,7 @@ export function SubscriptionsCard() {
     <Card>
       <CardHeader className="justify-items-start">
         <CardTitle className="flex items-center gap-2">
-          <RefreshCw className="size-4" />
+          <RefreshCw className="size-4 text-primary" />
           Assinaturas Recorrentes
         </CardTitle>
         <CardDescription>
@@ -84,16 +84,16 @@ export function SubscriptionsCard() {
           <React.Fragment key={sub.id}>
             {index > 0 && <Separator />}
             <div className="flex items-center gap-3 py-3">
-              <div className="size-9 bg-muted/50 rounded-lg grid place-items-center shrink-0">
+              <div className="grid size-9 shrink-0 place-items-center rounded-lg bg-muted/50">
                 <RefreshCw className="size-4 text-muted-foreground" />
               </div>
-              <div className="flex flex-col flex-1 min-w-0">
-                <span className="text-sm font-medium truncate">{sub.name}</span>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <span className="truncate text-sm font-medium">{sub.name}</span>
                 <span className="text-xs text-muted-foreground">
                   {sub.cardName} · Dia {sub.billingDay} · {sub.memberName}
                 </span>
               </div>
-              <div className="flex items-center gap-2 shrink-0">
+              <div className="flex shrink-0 items-center gap-2">
                 <Badge variant="outline" className="text-sm font-semibold">
                   {formatPrice(sub.amount / 100)}
                 </Badge>
@@ -115,21 +115,25 @@ export function SubscriptionsCard() {
         ))}
 
         {subscriptions.length === 0 && (
-          <p className="text-sm text-muted-foreground py-4 text-center">
+          <p className="py-4 text-center text-sm text-muted-foreground">
             Nenhuma assinatura cadastrada.
           </p>
         )}
       </CardContent>
 
-      {/* <DeleteAlertDialog
+      <ActionAlertDialog
         open={deleteTarget !== null}
         onOpenChange={open => !open && setDeleteTarget(null)}
-        title="Desativar assinatura"
-        description={
-          <>
+        icon={<Trash2 />}
+        intent="destructive"
+        title="Desativar assinatura?"
+        isLoading={isDeleting}
+        actionLabel="Desativar"
+        content={
+          <p>
             Deseja desativar <strong>{deleteTarget?.name}</strong>? As despesas já geradas
             permanecem, mas novos meses não serão gerados automaticamente.
-          </>
+          </p>
         }
         onConfirm={async () => {
           if (deleteTarget) {
@@ -137,7 +141,7 @@ export function SubscriptionsCard() {
             setDeleteTarget(null)
           }
         }}
-      /> */}
+      />
 
       <Dialog open={editTarget !== null} onOpenChange={open => !open && setEditTarget(null)}>
         <DialogContent className="sm:max-w-sm">
