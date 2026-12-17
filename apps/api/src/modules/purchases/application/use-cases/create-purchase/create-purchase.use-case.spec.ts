@@ -248,3 +248,34 @@ describe('createPurchaseDto (loan rules)', () => {
     expect(r.success).toBe(false)
   })
 })
+
+describe('createPurchaseDto (recurring rules)', () => {
+  const base = {
+    cardId: CARD_ID,
+    members: [{ id: MEMBER_ID, name: 'Dono', amount: 3990 }],
+    category: 'Assinatura',
+    description: 'Streaming',
+    purchaseDate: '2026-12-05',
+    isRecurring: true,
+    billingDay: 5,
+  }
+
+  it('accepts a single-installment recurring purchase', () => {
+    expect(createPurchaseDto.safeParse({ ...base, installmentsCount: 1 }).success).toBe(true)
+  })
+
+  it('rejects a purchase without members', () => {
+    const r = createPurchaseDto.safeParse({ ...base, members: [], installmentsCount: 1 })
+    expect(r.success).toBe(false)
+    expect(r.error?.issues[0]).toMatchObject({ message: 'Selecione ao menos um membro' })
+  })
+
+  it('rejects a recurring purchase split into installments', () => {
+    const r = createPurchaseDto.safeParse({ ...base, installmentsCount: 3 })
+    expect(r.success).toBe(false)
+    expect(r.error?.issues[0]).toMatchObject({
+      path: ['installmentsCount'],
+      message: 'Assinatura recorrente não pode ser parcelada',
+    })
+  })
+})

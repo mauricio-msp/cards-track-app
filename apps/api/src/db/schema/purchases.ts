@@ -1,4 +1,13 @@
-import { date, index, integer, pgEnum, pgTable, text, timestamp } from 'drizzle-orm/pg-core'
+import {
+  date,
+  index,
+  integer,
+  pgEnum,
+  pgTable,
+  text,
+  timestamp,
+  uniqueIndex,
+} from 'drizzle-orm/pg-core'
 import { uuidv7 } from 'uuidv7'
 
 import { cards } from '@/db/schema/cards'
@@ -34,6 +43,9 @@ export const purchases = pgTable(
     installmentsCount: integer('installments_count').notNull(),
     // 'loan' = card-billed personal loan: fixed installments, does not consume card limit
     kind: purchaseKind('kind').notNull().default('purchase'),
+    // Charge period (YYYY-MM) of a subscription charge; fixed at generation, even if the
+    // purchase date is edited later. Null for regular purchases.
+    billingPeriod: text('billing_period'),
 
     createdAt: timestamp('created_at').notNull().defaultNow(),
   },
@@ -41,5 +53,7 @@ export const purchases = pgTable(
     index('purchases_card_id_idx').on(table.cardId),
     index('purchases_invoice_id_idx').on(table.invoiceId),
     index('purchases_subscription_id_idx').on(table.subscriptionId),
+    // One charge per subscription per period. NULLs are distinct, so regular purchases never conflict.
+    uniqueIndex('purchases_subscription_period_uq').on(table.subscriptionId, table.billingPeriod),
   ],
 )

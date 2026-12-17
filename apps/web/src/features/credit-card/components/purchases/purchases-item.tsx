@@ -89,6 +89,8 @@ function PurchasesItemComponent({
     try {
       await onDelete(purchase.purchaseMemberId)
       setDeleteOpen(false)
+    } catch {
+      // The mutation's onError already shows the server message; keep the dialog open.
     } finally {
       setIsDeleting(false)
     }
@@ -229,61 +231,56 @@ function PurchasesItemComponent({
 
   return (
     <>
-      <ContextMenu disabled={isComplete}>
+      {/* Actions stay available on settled purchases: text can always be edited (RF-21). */}
+      <ContextMenu>
         <ContextMenuTrigger
           data-complete={isComplete}
           className={cn(
-            'relative group py-4 bg-muted/30 rounded-xl border flex flex-wrap gap-x-4 gap-y-2 px-2 pr-12',
-            'sm:flex-nowrap sm:gap-4 sm:rounded-none sm:border-0 sm:bg-transparent sm:not-last:border-b sm:rounded-t-lg',
-            'data-[complete=true]:cursor-default data-[complete=false]:cursor-context-menu',
+            'group relative flex flex-wrap gap-x-4 gap-y-2 rounded-xl border bg-muted/30 px-2 py-4 pr-12',
+            'sm:flex-nowrap sm:gap-4 sm:rounded-none sm:rounded-t-lg sm:border-0 sm:bg-transparent sm:not-last:border-b',
+            'cursor-context-menu',
           )}
         >
-          {!isComplete && (
-            <DropdownMenu>
-              <DropdownMenuTrigger
-                render={
-                  <Button
-                    ref={actionsButtonRef}
-                    variant="ghost"
-                    size="icon"
-                    aria-label="Ações da despesa"
-                    className="absolute top-2 right-2 z-10 size-8 opacity-100 sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100 focus-visible:opacity-100"
-                  />
-                }
-              >
-                <MoreVertical className="size-4" />
-              </DropdownMenuTrigger>
-              <DropdownMenuContent
-                align="end"
-                className="min-w-60"
-                finalFocus={handleMenuFinalFocus}
-              >
-                <PurchaseActionsItems
-                  components={{
-                    Group: DropdownMenuGroup,
-                    Item: DropdownMenuItem,
-                    Sub: DropdownMenuSub,
-                    SubTrigger: DropdownMenuSubTrigger,
-                    SubContent: DropdownMenuSubContent,
-                    Separator: DropdownMenuSeparator,
-                  }}
-                  purchase={purchase}
-                  isComplete={isComplete}
-                  isAnticipated={isAnticipated}
-                  {...menuActions}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              render={
+                <Button
+                  ref={actionsButtonRef}
+                  variant="ghost"
+                  size="icon"
+                  aria-label="Ações da despesa"
+                  className="absolute top-2 right-2 z-10 size-8 opacity-100 focus-visible:opacity-100 sm:opacity-0 sm:group-focus-within:opacity-100 sm:group-hover:opacity-100"
                 />
-              </DropdownMenuContent>
-            </DropdownMenu>
-          )}
+              }
+            >
+              <MoreVertical className="size-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="min-w-60" finalFocus={handleMenuFinalFocus}>
+              <PurchaseActionsItems
+                components={{
+                  Group: DropdownMenuGroup,
+                  Item: DropdownMenuItem,
+                  Sub: DropdownMenuSub,
+                  SubTrigger: DropdownMenuSubTrigger,
+                  SubContent: DropdownMenuSubContent,
+                  Separator: DropdownMenuSeparator,
+                }}
+                purchase={purchase}
+                isComplete={isComplete}
+                isAnticipated={isAnticipated}
+                {...menuActions}
+              />
+            </DropdownMenuContent>
+          </DropdownMenu>
 
-          <div className="size-10 bg-muted/50 rounded-lg grid place-items-center shrink-0">
+          <div className="grid size-10 shrink-0 place-items-center rounded-lg bg-muted/50">
             <CreditCard className="size-4 text-muted-foreground" />
           </div>
 
-          <div className="flex flex-col flex-1 min-w-0">
+          <div className="flex min-w-0 flex-1 flex-col">
             {/* Badges wrap below the title on narrow screens so the description stays legible. */}
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1 sm:flex-nowrap">
-              <p className="text-lg text-primary truncate max-w-full">{purchase.description}</p>
+              <p className="max-w-full truncate text-lg text-primary">{purchase.description}</p>
               {statusBadges
                 .filter(b => b.show)
                 .map(({ className, icon: Icon, label }) => (
@@ -294,7 +291,7 @@ function PurchasesItemComponent({
                 ))}
             </div>
 
-            <div className="text-sm text-muted-foreground flex items-center flex-wrap gap-0.5">
+            <div className="flex flex-wrap items-center gap-0.5 text-sm text-muted-foreground">
               <span>
                 {new Date(purchase.purchaseDate).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
               </span>
@@ -316,9 +313,9 @@ function PurchasesItemComponent({
             </div>
 
             {purchase.installmentsCount > 1 && (
-              <div className="flex items-center gap-2 mt-1">
+              <div className="mt-1 flex items-center gap-2">
                 {isAnticipated ? (
-                  <div className="h-1 w-24 rounded-full bg-amber-200 dark:bg-amber-900 overflow-hidden">
+                  <div className="h-1 w-24 overflow-hidden rounded-full bg-amber-200 dark:bg-amber-900">
                     <div
                       className="h-full bg-amber-500 dark:bg-amber-400"
                       style={{
@@ -354,8 +351,8 @@ function PurchasesItemComponent({
 
           <Separator className="sm:hidden" />
 
-          <div className="w-full flex justify-between items-start sm:items-end sm:w-auto sm:ml-auto sm:flex-col sm:text-right sm:shrink-0">
-            <div className="text-xs text-muted-foreground flex flex-col sm:order-last">
+          <div className="flex w-full items-start justify-between sm:ml-auto sm:w-auto sm:shrink-0 sm:flex-col sm:items-end sm:text-right">
+            <div className="flex flex-col text-xs text-muted-foreground sm:order-last">
               {purchase.members.length > 1
                 ? purchase.members.map(member => (
                     <span key={member.name}>
@@ -369,7 +366,7 @@ function PurchasesItemComponent({
                 : purchase.members[0].name}
             </div>
             <div className="flex flex-col items-end sm:order-first">
-              <HiddenValue className="w-24 h-7 mb-0.5">
+              <HiddenValue className="mb-0.5 h-7 w-24">
                 <p className="text-lg font-semibold">{formatPrice(totalMembersAmount)}</p>
               </HiddenValue>
               <span className="text-xs text-muted-foreground">

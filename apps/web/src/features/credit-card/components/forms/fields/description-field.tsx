@@ -13,7 +13,7 @@ type DescriptionFieldProps = {
 export function DescriptionField({ register, errors, isPending }: DescriptionFieldProps) {
   return (
     <Field data-invalid={!!errors.description} className="gap-1">
-      <FieldLabel>Descrição da compra</FieldLabel>
+      <FieldLabel htmlFor="description">Descrição da compra</FieldLabel>
       <InputGroup>
         <InputGroupInput
           id="description"

@@ -1,32 +1,37 @@
-// TODO: Uncomment when BE endpoint is ready (PATCH /api/purchases/:pmId)
+import { apiRequest } from '@/lib/api-client'
 
+/** Body of `PATCH /api/purchases/:pmId` (mirrors the API's `updatePurchaseDto`). */
 export type UpdatePurchaseRequest = {
   pmId: string
   description: string
   category: string
-  purchaseDate: Date
+  /** `YYYY-MM-DD` */
+  purchaseDate: string
   installmentsCount: number
   members: Array<{
     id: string
     name: string
+    /** Per-installment value × `installmentsCount` (cents), as the create form sends it. */
     amount: number
     startInstallment?: number
     endInstallment?: number
   }>
+  /** Subscription charge only: also charge the new amount from the next month on. */
+  applyToSubscription?: boolean
 }
 
-// export async function updatePurchase({ pmId, ...body }: UpdatePurchaseRequest) {
-//   const response = await fetch(`http://localhost:3333/api/purchases/${pmId}`, {
-//     method: 'PATCH',
-//     credentials: 'include',
-//     headers: { 'Content-Type': 'application/json' },
-//     body: JSON.stringify(body),
-//   })
-//   if (!response.ok) throw new Error('Erro ao atualizar despesa.')
-// }
+export type UpdatePurchaseResponse = {
+  purchaseId: string
+  /** Money changed: the member split was rebuilt (its purchase-member ids changed). */
+  financial: boolean
+  appliedToSubscription: boolean
+  message: string
+}
 
-export async function updatePurchase(_payload: UpdatePurchaseRequest): Promise<void> {
-  throw new Error(
-    'updatePurchase: endpoint PATCH /api/purchases/:pmId ainda não implementado no BE',
-  )
+export function updatePurchase({ pmId, ...body }: UpdatePurchaseRequest) {
+  return apiRequest<UpdatePurchaseResponse>(`/api/purchases/${pmId}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
 }

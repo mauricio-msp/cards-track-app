@@ -1,92 +1,55 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useParams } from '@tanstack/react-router'
 import React from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
-import { z } from 'zod'
 
-import type { GetCardPurchasesItem } from '@/features/credit-card/api/get-card-purchases'
+import type { PurchaseEditContext } from '@/features/credit-card/api/get-purchase-edit-context'
+import {
+  CreatePurchaseFormSchema,
+  type CreatePurchaseFormValues,
+} from '@/features/credit-card/hooks/forms/use-create-purchase-form'
 import { useUpdatePurchase } from '@/features/credit-card/hooks/purchases/use-update-purchase'
+import {
+  buildUpdatePurchasePayload,
+  editContextToFormValues,
+} from '@/features/credit-card/lib/purchase-edit-form'
 import type { Member } from '@/features/member/api/get-members'
 import { useMembers } from '@/features/member/hooks'
 import { formatValueToCents } from '@/lib/utils'
 
-// Mesmo schema do create - ambos exigem os mesmos campos
-const UpdatePurchaseFormSchema = z.object({
-  description: z.string().min(1, 'Descrição é obrigatória'),
-  members: z
-    .array(
-      z
-        .object({
-          id: z.string(),
-          name: z.string(),
-          amount: z.string().min(1, 'Valor é obrigatório'),
-          startInstallment: z
-            .number('Deve ser um número')
-            .int('Deve ser um número inteiro')
-            .positive('Deve ser maior que zero'),
-          endInstallment: z
-            .number('Deve ser um número')
-            .int('Deve ser um número inteiro')
-            .positive('Deve ser maior que zero')
-            .optional(),
-        })
-        .refine(
-          data => {
-            if (data.endInstallment && data.endInstallment < data.startInstallment) return false
-            return true
-          },
-          {
-            message: 'A parcela final não pode ser menor que a inicial',
-            path: ['endInstallment'],
-          },
-        ),
-    )
-    .min(1, 'Selecione ao menos um membro'),
-  category: z
-    .string({ error: 'Selecione uma categoria' })
-    .min(1, 'Selecione uma categoria')
-    .refine(val => val !== null && val.length > 0, 'Selecione uma categoria'),
-  purchaseDate: z.date({ error: 'Selecione a data da compra' }),
-  installmentsCount: z
-    .number({ error: 'Informe o número de parcelas' })
-    .positive('Deve ser maior que zero'),
-})
+export type UpdatePurchaseFormValues = CreatePurchaseFormValues
 
-export type UpdatePurchaseFormValues = z.infer<typeof UpdatePurchaseFormSchema>
+type UseUpdatePurchaseFormOptions = {
+  /** Called after the edit is saved (e.g. to close the dialog). */
+  onSuccess?: () => void
+}
 
-type Purchase = z.infer<typeof GetCardPurchasesItem>
-
-export function useUpdatePurchaseForm(purchase: Purchase) {
-  const { id: cardId } = useParams({ from: '/_app/credit-card/$id' })
-  const { mutateAsync: updatePurchaseFn, isPending } = useUpdatePurchase(cardId)
+/**
+ * Edit form of one purchase, started from its edit context (real member ranges, lock).
+ * Money fields are locked by the caller when `lock.financialLocked`; a subscription
+ * charge stays a single-installment, single-member purchase.
+ */
+export function useUpdatePurchaseForm(
+  pmId: string,
+  context: PurchaseEditContext,
+  { onSuccess }: UseUpdatePurchaseFormOptions = {},
+) {
+  const { mutateAsync: updatePurchaseFn, isPending } = useUpdatePurchase()
   const {
     data: { members: membersStore },
   } = useMembers()
 
+  const isLoan = context.kind === 'loan'
+  const isSubscriptionCharge = context.subscriptionId !== null
+
   const [calendarOpen, setCalendarOpen] = React.useState(false)
   const [installmentsEnabled, setInstallmentsEnabled] = React.useState(
-    purchase.installmentsCount > 1,
+    context.installmentsCount > 1,
   )
+  const [applyToSubscription, setApplyToSubscription] = React.useState(false)
 
   const form = useForm<UpdatePurchaseFormValues>({
-    resolver: zodResolver(UpdatePurchaseFormSchema),
-    // Popula o form com os dados existentes da despesa
-    defaultValues: {
-      description: purchase.description,
-      category: purchase.category,
-      purchaseDate: new Date(purchase.purchaseDate),
-      installmentsCount: purchase.installmentsCount,
-      members: purchase.members.map(member => ({
-        id: member.id,
-        name: member.name,
-        // installmentAmount está em centavos → converte para string "0.00"
-        amount: (member.installmentAmount / 100).toFixed(2),
-        // TODO: o BE ainda não retorna startInstallment/endInstallment por membro.
-        // Quando o endpoint de update retornar esses dados, mapear corretamente.
-        startInstallment: 1,
-        endInstallment: purchase.installmentsCount,
-      })),
-    },
+    resolver: zodResolver(CreatePurchaseFormSchema),
+    defaultValues: editContextToFormValues(context),
     mode: 'onSubmit',
     reValidateMode: 'onSubmit',
   })
@@ -104,8 +67,8 @@ export function useUpdatePurchaseForm(purchase: Purchase) {
   const selectedMembersForCombobox = membersStore.filter(m => currentMembersIds.includes(m.id))
 
   const totalAmountInCents = watchedMembers.reduce((sum, member) => {
-    const start = member.startInstallment
-    const end = member.endInstallment ?? installmentsCount
+    const start = isLoan ? 1 : member.startInstallment
+    const end = isLoan ? installmentsCount : (member.endInstallment ?? installmentsCount)
     const installmentsInRange = Math.max(0, end - start + 1)
     const amountInCents = member.amount
       ? (formatValueToCents(member.amount) ?? 0) * installmentsInRange
@@ -113,10 +76,25 @@ export function useUpdatePurchaseForm(purchase: Purchase) {
     return sum + amountInCents
   }, 0)
 
+  // RF-14: the option only makes sense once the charge's value actually changed, and
+  // only while the subscription is active (otherwise there are no next charges).
+  const [chargeMember] = watchedMembers
+  const newChargeAmount = chargeMember ? formatValueToCents(chargeMember.amount ?? '') : null
+  const amountChanged =
+    newChargeAmount !== null && newChargeAmount !== context.members[0]?.installmentAmount
+  const canApplyToSubscription =
+    isSubscriptionCharge && context.subscriptionAmount !== null && amountChanged
+
   function handleMembersChange(selected: Member[]) {
+    // RF-24: a subscription charge never changes member (the API refuses it too).
+    if (isSubscriptionCharge) return
+    // A loan belongs to a single member: keep the latest pick.
+    const next = isLoan ? selected.slice(-1) : selected
+    // Current values, not `fields`: useFieldArray does not track what was typed.
+    const current = form.getValues('members')
     replace(
-      selected.map(m => {
-        const existing = fields.find(f => f.id === m.id)
+      next.map(m => {
+        const existing = current.find(f => f.id === m.id)
         return {
           id: m.id,
           name: m.name,
@@ -128,44 +106,53 @@ export function useUpdatePurchaseForm(purchase: Purchase) {
     )
   }
 
-  async function onSubmit({
-    category,
-    description,
-    members,
-    purchaseDate,
-    installmentsCount,
-  }: UpdatePurchaseFormValues) {
-    await updatePurchaseFn({
-      pmId: purchase.purchaseMemberId,
-      cardId,
-      members: members.map(member => ({
-        ...member,
-        amount: (formatValueToCents(member.amount) ?? 0) * installmentsCount,
-        startInstallment: member.startInstallment,
-        endInstallment: member.endInstallment || installmentsCount,
-      })),
-      category,
-      description,
-      purchaseDate: new Date(purchaseDate),
-      installmentsCount,
-    } as Parameters<typeof updatePurchaseFn>[0])
+  function handleSetInstallmentsEnabled(value: boolean) {
+    // A loan is always installment-based; a subscription charge never is.
+    if ((!value && isLoan) || (value && isSubscriptionCharge)) return
+    setInstallmentsEnabled(value)
+    if (!value) form.setValue('installmentsCount', 1)
+  }
 
-    // TODO: fechar o dialog após sucesso (passar onSuccess callback ou usar estado externo)
+  async function onSubmit(values: UpdatePurchaseFormValues) {
+    try {
+      await updatePurchaseFn(
+        buildUpdatePurchasePayload({
+          pmId,
+          kind: context.kind,
+          values,
+          applyToSubscription: canApplyToSubscription && applyToSubscription,
+        }),
+      )
+    } catch {
+      // The mutation's onError already shows the server message; keep the dialog open.
+      return
+    }
+    onSuccess?.()
   }
 
   return {
     form,
     fields,
     isPending,
-    calendarOpen,
-    setCalendarOpen,
-    installmentsEnabled,
-    setInstallmentsEnabled,
-    installmentsCount,
-    totalAmountInCents,
-    membersStore,
-    selectedMembersForCombobox,
-    handleMembersChange,
     onSubmit: form.handleSubmit(onSubmit),
+    lock: context.lock,
+    isLoan,
+    isSubscriptionCharge,
+    calendar: { open: calendarOpen, setOpen: setCalendarOpen },
+    installments: {
+      installmentsEnabled,
+      setInstallmentsEnabled: handleSetInstallmentsEnabled,
+      installmentsCount,
+      totalAmountInCents,
+    },
+    members: { membersStore, selectedMembersForCombobox, handleMembersChange },
+    subscription: {
+      canApply: canApplyToSubscription,
+      /** Current subscription amount and the one it would change to (cents). */
+      currentAmount: context.subscriptionAmount,
+      newAmount: newChargeAmount,
+      apply: applyToSubscription,
+      setApply: setApplyToSubscription,
+    },
   }
 }

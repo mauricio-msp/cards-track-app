@@ -5,6 +5,7 @@ import { authMiddleware } from '@/middleware/auth'
 import type { CreateSubscriptionController } from '@/modules/subscriptions/http/controllers/create-subscription.controller'
 import type { DeactivateSubscriptionController } from '@/modules/subscriptions/http/controllers/deactivate-subscription.controller'
 import type { GetSubscriptionsController } from '@/modules/subscriptions/http/controllers/get-subscriptions.controller'
+import type { SyncSubscriptionChargesController } from '@/modules/subscriptions/http/controllers/sync-subscription-charges.controller'
 import type { UpdateSubscriptionController } from '@/modules/subscriptions/http/controllers/update-subscription.controller'
 import {
   createSubscriptionDto,
@@ -16,6 +17,7 @@ type Controllers = {
   getSubscriptions: GetSubscriptionsController
   updateSubscription: UpdateSubscriptionController
   deactivateSubscription: DeactivateSubscriptionController
+  syncSubscriptionCharges: SyncSubscriptionChargesController
 }
 
 export const subscriptionsRoutes =
@@ -47,6 +49,22 @@ export const subscriptionsRoutes =
         },
       },
       (req, reply) => controllers.createSubscription.handle(req.body, req.user.id, reply, req.log),
+    )
+
+    app.post(
+      '/api/subscriptions/sync',
+      {
+        preHandler: [authMiddleware],
+        schema: {
+          summary: 'Gerar as cobranças pendentes das assinaturas do usuário',
+          tags: ['Subscriptions'],
+          response: {
+            200: z.object({ created: z.number(), failed: z.number() }),
+            500: z.object({ message: z.string() }),
+          },
+        },
+      },
+      (req, reply) => controllers.syncSubscriptionCharges.handle(req.user.id, reply, req.log),
     )
 
     app.get(

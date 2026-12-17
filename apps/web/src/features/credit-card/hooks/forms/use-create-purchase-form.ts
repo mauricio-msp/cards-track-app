@@ -13,7 +13,8 @@ import type { Member } from '@/features/member/api/get-members'
 import { useMembers } from '@/features/member/hooks'
 import { formatValueToCents } from '@/lib/utils'
 
-const CreatePurchaseFormSchema = z.object({
+/** Shared by the create and edit forms (same fields; edit ignores `billingDay`). */
+export const CreatePurchaseFormSchema = z.object({
   description: z.string().min(1, 'Descrição é obrigatória'),
   members: z
     .array(
@@ -21,7 +22,13 @@ const CreatePurchaseFormSchema = z.object({
         .object({
           id: z.string(),
           name: z.string(),
-          amount: z.string().min(1, 'Valor é obrigatório'),
+          amount: z
+            .string()
+            .min(1, { error: 'Valor é obrigatório', abort: true })
+            .refine(
+              value => (formatValueToCents(value) ?? 0) > 0,
+              'Informe um valor maior que zero',
+            ),
           startInstallment: z
             .number('Deve ser um número')
             .int('Deve ser um número inteiro')
@@ -127,9 +134,11 @@ export function useCreatePurchaseForm({ onSuccess }: UseCreatePurchaseFormOption
   function handleMembersChange(selected: Member[]) {
     // A loan belongs to a single member: keep only the most recent pick.
     const next = isLoan ? selected.slice(-1) : selected
+    // Current values, not `fields`: useFieldArray does not track what was typed.
+    const current = form.getValues('members')
     replace(
       next.map(m => {
-        const existing = fields.find(f => f.id === m.id)
+        const existing = current.find(f => f.id === m.id)
         return {
           id: m.id,
           name: m.name,

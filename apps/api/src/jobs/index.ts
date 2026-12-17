@@ -1,22 +1,30 @@
 import { schedule } from 'node-cron'
 
 import { db } from '@/db'
-import { ensureSubscriptionPurchases } from '@/jobs/ensure-subscription-purchases.job'
+import {
+  logSyncResult,
+  toSafeError,
+} from '@/modules/subscriptions/application/use-cases/sync-subscription-charges/log-sync-result'
+import { SyncSubscriptionChargesUseCase } from '@/modules/subscriptions/application/use-cases/sync-subscription-charges/sync-subscription-charges.use-case'
+import { SubscriptionsRepository } from '@/modules/subscriptions/infra/subscriptions.repository'
 
-export function startJobs(log: {
-  info: (msg: string) => void
-  error: (msg: string, err?: unknown) => void
-}) {
-  // Run at 18:00 daily — generates subscription purchases for the current month
+type JobLogger = {
+  info: (obj: object | string, msg?: string) => void
+  error: (obj: object | string, msg?: string) => void
+}
+
+export function startJobs(log: JobLogger) {
+  const syncCharges = new SyncSubscriptionChargesUseCase(new SubscriptionsRepository(db))
+
+  // Daily backup of the on-demand sync (POST /api/subscriptions/sync), for every user.
   schedule('0 18 * * *', async () => {
-    log.info('[job] ensure-subscription-purchases: starting')
+    const startedAt = Date.now()
     try {
-      await ensureSubscriptionPurchases(db)
-      log.info('[job] ensure-subscription-purchases: completed')
+      logSyncResult(log, await syncCharges.execute(), { startedAt, source: 'job' })
     } catch (err) {
-      log.error('[job] ensure-subscription-purchases: failed', err)
+      log.error({ err: toSafeError(err) }, '[job] sync-subscription-charges crashed')
     }
   })
 
-  log.info('[jobs] scheduled: ensure-subscription-purchases (daily 18:00)')
+  log.info('[jobs] scheduled: sync-subscription-charges (daily 18:00)')
 }

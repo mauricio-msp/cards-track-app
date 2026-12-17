@@ -18,13 +18,23 @@ import { Separator } from '@/components/ui/separator'
 import type { CreatePurchaseFormValues } from '@/features/credit-card/hooks'
 import { applyBRLMask } from '@/lib/utils'
 
+/**
+ * How each member's installment range shows: `editable` (accordion with inputs),
+ * `readonly` (edit lock: the range as text, since a disabled trigger would hide it) or
+ * `hidden` (loans and single-installment charges have no range to pick).
+ */
+export type MemberRangeMode = 'editable' | 'readonly' | 'hidden'
+
 type MemberAmountsFieldProps = {
   fields: FieldArrayWithId<CreatePurchaseFormValues, 'members', '_rhf_id'>[]
   register: UseFormRegister<CreatePurchaseFormValues>
   errors: FieldErrors<CreatePurchaseFormValues>
   isPending: boolean
-  /** Loans have a fixed value over the whole term: no per-member installment range. */
+  /** Loans are described by their installment value instead of a per-installment split. */
   isLoan?: boolean
+  rangeMode?: MemberRangeMode
+  /** Last installment, shown for a member whose range runs to the end. */
+  installmentsCount: number
 }
 
 export function MemberAmountsField({
@@ -33,10 +43,12 @@ export function MemberAmountsField({
   errors,
   isPending,
   isLoan = false,
+  rangeMode = isLoan ? 'hidden' : 'editable',
+  installmentsCount,
 }: MemberAmountsFieldProps) {
   return (
-    <div className="flex flex-col bg-background border rounded-lg p-4 gap-4">
-      <p className="text-muted-foreground text-xs flex gap-1">
+    <div className="flex flex-col gap-4 rounded-lg border bg-background p-4">
+      <p className="flex gap-1 text-xs text-muted-foreground">
         <CircleQuestionMark className="size-4" />
         {isLoan ? (
           <span>
@@ -64,11 +76,19 @@ export function MemberAmountsField({
           >
             <Accordion className="w-full">
               <AccordionItem value={`item-${index}`}>
-                <div className="flex items-start justify-between p-4 gap-4">
-                  <div className="flex flex-col items-start min-w-30">
-                    <FieldLabel className="text-white font-bold">{member.name}:</FieldLabel>
-                    {!isLoan && (
-                      <AccordionTrigger className="flex items-center border px-0.5 py-0 text-[10px] text-zinc-500 hover:text-zinc-300 hover:no-underline uppercase tracking-wider">
+                <div className="flex items-start justify-between gap-4 p-4">
+                  <div className="flex min-w-30 flex-col items-start">
+                    <FieldLabel htmlFor={`amount-${index}`} className="font-bold text-white">
+                      {member.name}:
+                    </FieldLabel>
+                    {rangeMode === 'readonly' && (
+                      <span className="text-xs text-muted-foreground">
+                        Parcelas {member.startInstallment} a{' '}
+                        {member.endInstallment ?? installmentsCount}
+                      </span>
+                    )}
+                    {rangeMode === 'editable' && (
+                      <AccordionTrigger className="flex items-center border px-0.5 py-0 text-[10px] tracking-wider text-zinc-500 uppercase hover:text-zinc-300 hover:no-underline">
                         Detalhar parcelas
                       </AccordionTrigger>
                     )}
@@ -101,19 +121,23 @@ export function MemberAmountsField({
                   </div>
                 </div>
 
-                {!isLoan && (
-                  <AccordionContent className="px-4 pb-4 pt-2 border-t border-zinc-800/50 bg-zinc-900/20">
+                {rangeMode === 'editable' && (
+                  <AccordionContent className="border-t border-zinc-800/50 bg-zinc-900/20 px-4 pt-2 pb-4">
                     <div className="grid grid-cols-2 gap-4">
                       <div className="space-y-1.5">
-                        <FieldLabel className="text-[10px] uppercase text-zinc-500 font-bold">
+                        <FieldLabel
+                          htmlFor={`start-${index}`}
+                          className="text-[10px] font-bold text-zinc-500 uppercase"
+                        >
                           Parcela inicial
                         </FieldLabel>
                         <InputGroupInput
+                          id={`start-${index}`}
                           placeholder="1"
                           {...register(`members.${index}.startInstallment`, {
                             valueAsNumber: true,
                           })}
-                          className="h-8 border rounded-md"
+                          className="h-8 rounded-md border"
                         />
                         {errors.members?.[index]?.startInstallment && (
                           <FieldError className="text-[12px] font-medium">
@@ -122,15 +146,19 @@ export function MemberAmountsField({
                         )}
                       </div>
                       <div className="space-y-1.5">
-                        <FieldLabel className="text-[10px] uppercase text-zinc-500 font-bold">
+                        <FieldLabel
+                          htmlFor={`end-${index}`}
+                          className="text-[10px] font-bold text-zinc-500 uppercase"
+                        >
                           Parcela final
                         </FieldLabel>
                         <InputGroupInput
+                          id={`end-${index}`}
                           placeholder="10"
                           {...register(`members.${index}.endInstallment`, {
                             setValueAs: (v: string) => (v === '' ? undefined : parseInt(v, 10)),
                           })}
-                          className="h-8 border rounded-md"
+                          className="h-8 rounded-md border"
                         />
                         {errors.members?.[index]?.endInstallment && (
                           <FieldError className="text-[12px] font-medium">

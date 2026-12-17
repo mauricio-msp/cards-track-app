@@ -8,7 +8,8 @@ export type InvoicePaymentFormValues = {
   paidAt: Date
 }
 
-const toDateOnly = (date: Date) =>
+/** Local Date → `YYYY-MM-DD` (no timezone shift) */
+export const toDateOnly = (date: Date) =>
   `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 
 /** `YYYY-MM-DD` → local Date (no timezone shift) */

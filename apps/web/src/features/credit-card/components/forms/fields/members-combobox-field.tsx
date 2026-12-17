@@ -1,6 +1,9 @@
+import { Combobox as ComboboxPrimitive } from '@base-ui/react'
+import { XIcon } from 'lucide-react'
 import React from 'react'
 import type { FieldErrors } from 'react-hook-form'
 
+import { Button } from '@/components/ui/button'
 import {
   Combobox,
   ComboboxChip,
@@ -13,7 +16,7 @@ import {
   ComboboxValue,
   useComboboxAnchor,
 } from '@/components/ui/combobox'
-import { Field, FieldError, FieldLabel } from '@/components/ui/field'
+import { Field, FieldDescription, FieldError, FieldLabel } from '@/components/ui/field'
 import type { CreatePurchaseFormValues } from '@/features/credit-card/hooks'
 import type { Member } from '@/features/member/api/get-members'
 
@@ -22,6 +25,9 @@ type MembersComboboxFieldProps = {
   selectedMembersForCombobox: Member[]
   handleMembersChange: (selected: Member[]) => void
   errors: FieldErrors<CreatePurchaseFormValues>
+  disabled?: boolean
+  /** Visible hint linked to the field (e.g. why the members cannot change). */
+  description?: string
 }
 
 export function MembersComboboxField({
@@ -29,14 +35,20 @@ export function MembersComboboxField({
   selectedMembersForCombobox,
   handleMembersChange,
   errors,
+  disabled = false,
+  description,
 }: MembersComboboxFieldProps) {
   const anchor = useComboboxAnchor()
+  const descriptionId = React.useId()
+  // With useFieldArray, react-hook-form keeps array-level errors (e.g. "no members") in `root`.
+  const errorMessage = errors.members?.message ?? errors.members?.root?.message
 
   return (
-    <Field data-invalid={!!errors.members?.message} className="gap-1">
+    <Field data-invalid={!!errorMessage} className="gap-1">
       <FieldLabel>Selecionar membros</FieldLabel>
       <Combobox
         multiple
+        disabled={disabled}
         items={membersStore}
         value={selectedMembersForCombobox}
         onValueChange={(selected: Member[]) => handleMembersChange(selected)}
@@ -46,11 +58,22 @@ export function MembersComboboxField({
             {(values: Member[]) => (
               <React.Fragment>
                 {values.map(value => (
-                  <ComboboxChip key={value.id}>{value.name}</ComboboxChip>
+                  <ComboboxChip key={value.id} showRemove={false}>
+                    {value.name}
+                    <ComboboxPrimitive.ChipRemove
+                      render={<Button variant="ghost" size="icon-xs" />}
+                      className="-ml-1 opacity-50 hover:opacity-100"
+                      data-slot="combobox-chip-remove"
+                      aria-label={`Remover ${value.name}`}
+                    >
+                      <XIcon className="pointer-events-none" aria-hidden />
+                    </ComboboxPrimitive.ChipRemove>
+                  </ComboboxChip>
                 ))}
                 <ComboboxChipsInput
                   placeholder="Adicione um ou mais membros"
-                  aria-invalid={!!errors.members?.message}
+                  aria-invalid={!!errorMessage}
+                  aria-describedby={description ? descriptionId : undefined}
                 />
               </React.Fragment>
             )}
@@ -68,7 +91,8 @@ export function MembersComboboxField({
           </ComboboxList>
         </ComboboxContent>
       </Combobox>
-      {errors.members?.message && <FieldError>{errors.members.message}</FieldError>}
+      {description && <FieldDescription id={descriptionId}>{description}</FieldDescription>}
+      {errorMessage && <FieldError>{errorMessage}</FieldError>}
     </Field>
   )
 }

@@ -63,16 +63,28 @@ export function buildPurchasePayload(input: BuildPurchasePayloadInput): Purchase
     kind,
     isRecurring: isLoan ? false : input.isRecurring,
     billingDay: !isLoan && input.isRecurring ? input.billingDay : undefined,
-    members: input.members.map(member => {
-      const amount = (formatValueToCents(member.amount) ?? 0) * installmentsCount
-      if (isLoan) return { id: member.id, name: member.name, amount }
-      return {
-        id: member.id,
-        name: member.name,
-        amount,
-        startInstallment: member.startInstallment,
-        endInstallment: member.endInstallment || installmentsCount,
-      }
-    }),
+    members: toPayloadMembers(input.members, installmentsCount, isLoan),
   }
+}
+
+/**
+ * Form members → API members: the form collects the per-installment value, the API
+ * expects each member's total (value × installments). Loans have no per-member range.
+ */
+export function toPayloadMembers(
+  members: PurchaseFormMember[],
+  installmentsCount: number,
+  isLoan: boolean,
+): PurchasePayloadMember[] {
+  return members.map(member => {
+    const amount = (formatValueToCents(member.amount) ?? 0) * installmentsCount
+    if (isLoan) return { id: member.id, name: member.name, amount }
+    return {
+      id: member.id,
+      name: member.name,
+      amount,
+      startInstallment: member.startInstallment,
+      endInstallment: member.endInstallment || installmentsCount,
+    }
+  })
 }

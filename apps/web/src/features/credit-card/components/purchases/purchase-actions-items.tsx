@@ -1,10 +1,13 @@
 import { Pencil, Trash2, Undo2, UndoDot } from 'lucide-react'
-import type { ElementType } from 'react'
+import { type ElementType, useId } from 'react'
 import type { z } from 'zod'
 
 import type { GetCardPurchasesItem } from '@/features/credit-card/api/get-card-purchases'
 
 type Purchase = z.infer<typeof GetCardPurchasesItem>
+
+/** Why a subscription charge cannot be deleted (RF-24): the next sync would recreate it. */
+export const SUBSCRIPTION_DELETE_BLOCKED_REASON = 'Desative a assinatura para parar de cobrar'
 
 interface MenuComponents {
   Group: ElementType
@@ -39,6 +42,12 @@ export function PurchaseActionsItems({
   onRevertAnticipation,
   onDelete,
 }: PurchaseActionsItemsProps) {
+  const deleteBlocked = Boolean(purchase.subscriptionId)
+  // A settled purchase is no longer deleted from the menu; a subscription charge (always
+  // settled in its own invoice) still lists the item, disabled, to explain why (RF-24).
+  const showDelete = !isComplete || deleteBlocked
+  const blockedReasonId = useId()
+
   return (
     <>
       <Group>
@@ -68,11 +77,26 @@ export function PurchaseActionsItems({
         </Item>
       )}
 
-      <Separator />
+      {showDelete && <Separator />}
 
-      <Item variant="destructive" onClick={onDelete}>
-        <Trash2 /> Excluir
-      </Item>
+      {/* Disabled, not hidden: the reason is visible and read as the item's description. */}
+      {showDelete && (
+        <Item
+          variant="destructive"
+          disabled={deleteBlocked}
+          aria-describedby={deleteBlocked ? blockedReasonId : undefined}
+          onClick={onDelete}
+        >
+          <Trash2 /> Excluir
+        </Item>
+      )}
+      {showDelete && deleteBlocked && (
+        // Outside the item: a disabled item is dimmed to 50% and would take the reason's
+        // contrast with it. Hidden from the menu's reading order; aria-describedby reads it.
+        <p id={blockedReasonId} aria-hidden className="px-2 pb-1.5 text-xs text-muted-foreground">
+          {SUBSCRIPTION_DELETE_BLOCKED_REASON}
+        </p>
+      )}
     </>
   )
 }

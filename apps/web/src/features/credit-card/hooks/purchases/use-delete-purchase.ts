@@ -1,4 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
 
 import { deletePurchase } from '@/features/credit-card/api'
 import { invoiceKeys } from '@/features/credit-card/hooks/invoice'
@@ -20,7 +21,8 @@ export function useDeletePurchase(cardId: string) {
       queryClient.invalidateQueries({ queryKey: ['credit-cards'] })
     },
     onError: error => {
-      console.error('Falha ao excluir compra:', error)
+      // e.g. the 409 of a subscription charge (RF-24): the user must see why it failed.
+      toast.error(error.message || 'Não foi possível excluir a despesa.')
     },
   })
 }

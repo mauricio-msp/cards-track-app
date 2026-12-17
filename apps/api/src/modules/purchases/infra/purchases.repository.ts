@@ -1,8 +1,8 @@
 import { and, eq, inArray, isNotNull, isNull, sql } from 'drizzle-orm'
-import { uuidv7 } from 'uuidv7'
 
 import type { db as Db } from '@/db'
 import {
+  findInvoiceBalance,
   findManualClosings,
   findPaymentsTotalFromPeriod,
   getOrCreateInvoice,
@@ -16,6 +16,7 @@ import {
   purchases,
   subscriptions,
 } from '@/db/schema'
+import { groupPurchaseByRecurrence } from '@/modules/purchases/domain/purchase-plan'
 import type {
   AnticipatedInstallment,
   FutureInstallment,
@@ -23,11 +24,19 @@ import type {
   PaidInstallmentAmount,
   PurchaseCard,
   PurchaseCreateResult,
+  PurchaseDeleteTarget,
+  PurchaseEditChanges,
+  PurchaseForEdit,
+  PurchaseMemberDeleteTarget,
   PurchaseMemberWithCard,
   RevertAnticipationsResult,
 } from '@/modules/purchases/domain/repositories/purchases.repository.interface'
 import type { CreatePurchaseInput } from '@/modules/purchases/http/dto/purchases.dto'
+import { insertPurchaseMembers } from '@/modules/purchases/infra/insert-purchase-members'
+import { billingPeriodOf } from '@/modules/subscriptions/domain/charge-plan'
 import { installmentDiscount } from '@/utils/installment-discount'
+import type { InvoiceBalance } from '@/utils/invoice-credit'
+import { type InvoicePeriod, toDateOnly } from '@/utils/invoice-dates'
 import type { ManualClosing } from '@/utils/resolve-invoice-competence'
 
 export class PurchasesRepository implements IPurchasesRepository {
@@ -90,177 +99,101 @@ export class PurchasesRepository implements IPurchasesRepository {
     purchaseDateResetHours: Date,
     userId: string,
   ): Promise<PurchaseCreateResult> {
-    const {
-      cardId,
-      members: membersInput,
-      description,
-      category,
+    const { cardId, description, category, installmentsCount, billingDay, kind } = data
+    const recurring = !!(data.isRecurring && billingDay)
+    const firstInvoice = { month: invoiceMonth, year: invoiceYear }
+    const purchaseDate = toDateOnly(purchaseDateResetHours)
+    const groups = groupPurchaseByRecurrence({
+      members: data.members,
       installmentsCount,
-      isRecurring,
-      billingDay,
-      kind,
-    } = data
+      recurring,
+    })
 
     return this.db.transaction(async tx => {
-      let [firstInvoice] = await tx
-        .select()
-        .from(invoices)
-        .where(
-          and(
-            eq(invoices.cardId, cardId),
-            eq(invoices.month, invoiceMonth),
-            eq(invoices.year, invoiceYear),
-          ),
-        )
+      const invoice = await getOrCreateInvoice(tx, {
+        cardId,
+        month: invoiceMonth,
+        year: invoiceYear,
+        dueDay: card.dueDay,
+      })
 
-      if (!firstInvoice) {
-        const [newInv] = await tx
-          .insert(invoices)
-          .values({
-            cardId,
-            month: invoiceMonth,
-            year: invoiceYear,
-            dueDate: new Date(invoiceYear, invoiceMonth, card.dueDay),
-          })
-          .returning()
-        firstInvoice = newInv
-      }
-
-      const memberSubscriptionMap: Record<string, string> = {}
-      if (isRecurring && billingDay) {
-        for (const member of membersInput) {
+      const results: PurchaseCreateResult[] = []
+      for (const group of groups) {
+        let subscriptionId: string | null = null
+        if (group.subscription && billingDay) {
           const [sub] = await tx
             .insert(subscriptions)
             .values({
               userId,
               cardId,
-              memberId: member.id,
+              memberId: group.subscription.memberId,
               name: description,
-              amount: Math.round(member.amount / installmentsCount),
+              amount: group.subscription.amount,
               billingDay,
+              // Active from the purchase date, so a backdated registration still gets
+              // the months between it and today charged by the sync.
+              activeSince: purchaseDateResetHours,
             })
             .returning({ id: subscriptions.id })
-          memberSubscriptionMap[member.id] = sub.id
-        }
-      }
-
-      const purchaseId = uuidv7()
-      const [purchase] = await tx
-        .insert(purchases)
-        .values({
-          id: purchaseId,
-          cardId,
-          invoiceId: firstInvoice.id,
-          subscriptionId:
-            isRecurring && billingDay ? (memberSubscriptionMap[membersInput[0].id] ?? null) : null,
-          description,
-          category: category ?? null,
-          purchaseDate: purchaseDateResetHours.toISOString().split('T')[0],
-          installmentsCount,
-          kind,
-        })
-        .returning()
-
-      const createdMembers: PurchaseCreateResult['members'] = []
-
-      for (const member of membersInput) {
-        const start = member.startInstallment ?? 1
-        const end = member.endInstallment ?? installmentsCount
-        const activeCount = end - start + 1
-
-        if (activeCount <= 0 || end > installmentsCount) {
-          throw new Error(`Intervalo de parcelas inválido para o membro ${member.name}`)
+          subscriptionId = sub.id
         }
 
-        const singleValue = Math.round(member.amount / installmentsCount)
-        const totalAmount = singleValue * activeCount
-
-        const [pm] = await tx
-          .insert(purchaseMembers)
+        const [purchase] = await tx
+          .insert(purchases)
           .values({
-            purchaseId,
-            memberId: member.id,
-            amount: totalAmount,
-            installmentAmount: singleValue,
-            startInstallment: start,
-            endInstallment: end,
+            cardId,
+            invoiceId: invoice.id,
+            subscriptionId,
+            // This purchase is the subscription's charge for the purchase month.
+            billingPeriod: subscriptionId ? billingPeriodOf(purchaseDateResetHours) : null,
+            description,
+            category: category ?? null,
+            purchaseDate,
+            installmentsCount,
+            kind,
           })
           .returning()
 
-        const installmentRows: Array<typeof installments.$inferInsert> = []
+        const shares = await insertPurchaseMembers(tx, {
+          purchaseId: purchase.id,
+          cardId,
+          dueDay: card.dueDay,
+          firstInvoice,
+          installmentsCount,
+          members: group.members,
+        })
 
-        for (let i = 0; i < installmentsCount; i++) {
-          const num = i + 1
-          if (num < start || num > end) continue
-
-          let m = invoiceMonth + i
-          let y = invoiceYear
-          while (m > 11) {
-            m -= 12
-            y++
-          }
-
-          let [inv] = await tx
-            .select()
-            .from(invoices)
-            .where(and(eq(invoices.cardId, cardId), eq(invoices.month, m), eq(invoices.year, y)))
-
-          if (!inv) {
-            const [newInv] = await tx
-              .insert(invoices)
-              .values({
-                id: uuidv7(),
-                cardId,
-                month: m,
-                year: y,
-                dueDate: new Date(y, m, card.dueDay),
-              })
-              .returning()
-            inv = newInv
-          }
-
-          installmentRows.push({
-            purchaseMemberId: pm.id,
-            invoiceId: inv.id,
-            memberId: member.id,
-            number: num,
-            amount: singleValue,
-          })
-        }
-
-        if (installmentRows.length > 0) {
-          await tx.insert(installments).values(installmentRows)
-        }
-
-        createdMembers.push({
-          purchaseMemberId: pm.id,
-          memberId: pm.memberId,
-          amount: pm.amount,
-          installmentAmount: pm.installmentAmount,
-          startInstallment: pm.startInstallment,
-          endInstallment: pm.endInstallment ?? null,
+        results.push({
+          purchaseId: purchase.id,
+          cardId: purchase.cardId,
+          description: purchase.description,
+          category: purchase.category,
+          purchaseDate: purchase.purchaseDate,
+          installmentsCount: purchase.installmentsCount,
+          kind: purchase.kind,
+          members: shares.map(share => ({
+            purchaseMemberId: share.purchaseMemberId,
+            memberId: share.memberId,
+            amount: share.amount,
+            installmentAmount: share.installmentAmount,
+            startInstallment: share.startInstallment,
+            endInstallment: share.endInstallment,
+          })),
         })
       }
 
-      return {
-        purchaseId: purchase.id,
-        cardId: purchase.cardId,
-        description: purchase.description,
-        category: purchase.category,
-        purchaseDate: purchase.purchaseDate,
-        installmentsCount: purchase.installmentsCount,
-        kind: purchase.kind,
-        members: createdMembers,
-      }
+      // A recurring registration with several members creates one purchase per member;
+      // the response keeps its single-purchase shape and reports the first one.
+      return results[0]
     })
   }
 
   async findPurchaseMemberByIdAndOwner(
     pmId: string,
     userId: string,
-  ): Promise<{ purchaseId: string } | null> {
+  ): Promise<PurchaseDeleteTarget | null> {
     const [row] = await this.db
-      .select({ purchaseId: purchaseMembers.purchaseId })
+      .select({ purchaseId: purchaseMembers.purchaseId, subscriptionId: purchases.subscriptionId })
       .from(purchaseMembers)
       .innerJoin(purchases, eq(purchaseMembers.purchaseId, purchases.id))
       .innerJoin(cards, and(eq(purchases.cardId, cards.id), eq(cards.ownerUserId, userId)))
@@ -277,9 +210,9 @@ export class PurchasesRepository implements IPurchasesRepository {
     pmId: string,
     memberId: string,
     userId: string,
-  ): Promise<{ id: string } | null> {
+  ): Promise<PurchaseMemberDeleteTarget | null> {
     const [row] = await this.db
-      .select({ id: purchaseMembers.id })
+      .select({ id: purchaseMembers.id, subscriptionId: purchases.subscriptionId })
       .from(purchaseMembers)
       .innerJoin(purchases, eq(purchaseMembers.purchaseId, purchases.id))
       .innerJoin(cards, and(eq(purchases.cardId, cards.id), eq(cards.ownerUserId, userId)))
@@ -415,6 +348,148 @@ export class PurchasesRepository implements IPurchasesRepository {
       .update(purchaseMembers)
       .set({ anticipatedAt: new Date() })
       .where(eq(purchaseMembers.id, pmId))
+  }
+
+  async findPurchaseForEdit(pmId: string, userId: string): Promise<PurchaseForEdit | null> {
+    const [header] = await this.db
+      .select({
+        purchaseId: purchases.id,
+        cardId: purchases.cardId,
+        card: { dueDay: cards.dueDay, closingOffsetDays: cards.closingOffsetDays },
+        description: purchases.description,
+        category: purchases.category,
+        purchaseDate: purchases.purchaseDate,
+        installmentsCount: purchases.installmentsCount,
+        kind: purchases.kind,
+        firstInvoice: { month: invoices.month, year: invoices.year },
+        subscriptionId: purchases.subscriptionId,
+        subscriptionAmount: subscriptions.amount,
+      })
+      .from(purchaseMembers)
+      .innerJoin(purchases, eq(purchaseMembers.purchaseId, purchases.id))
+      .innerJoin(cards, and(eq(purchases.cardId, cards.id), eq(cards.ownerUserId, userId)))
+      .innerJoin(invoices, eq(purchases.invoiceId, invoices.id))
+      // Only an active subscription can still be adjusted from one of its charges.
+      .leftJoin(
+        subscriptions,
+        and(
+          eq(purchases.subscriptionId, subscriptions.id),
+          eq(subscriptions.active, true),
+          isNull(subscriptions.deletedAt),
+        ),
+      )
+      .where(eq(purchaseMembers.id, pmId))
+      .limit(1)
+    if (!header) return null
+
+    const memberRows = await this.db
+      .select({
+        purchaseMemberId: purchaseMembers.id,
+        memberId: purchaseMembers.memberId,
+        name: members.name,
+        amount: purchaseMembers.amount,
+        installmentAmount: purchaseMembers.installmentAmount,
+        startInstallment: purchaseMembers.startInstallment,
+        endInstallment: purchaseMembers.endInstallment,
+        anticipatedAt: purchaseMembers.anticipatedAt,
+      })
+      .from(purchaseMembers)
+      .innerJoin(members, eq(purchaseMembers.memberId, members.id))
+      .where(eq(purchaseMembers.purchaseId, header.purchaseId))
+      .orderBy(purchaseMembers.createdAt)
+
+    const installmentRows =
+      memberRows.length === 0
+        ? []
+        : await this.db
+            .select({
+              amount: installments.amount,
+              paidAt: installments.paidAt,
+              anticipatedAt: installments.anticipatedAt,
+              month: invoices.month,
+              year: invoices.year,
+              invoiceClosedAt: invoices.closedAt,
+            })
+            .from(installments)
+            .innerJoin(invoices, eq(installments.invoiceId, invoices.id))
+            .where(
+              inArray(
+                installments.purchaseMemberId,
+                memberRows.map(m => m.purchaseMemberId),
+              ),
+            )
+
+    return {
+      ...header,
+      members: memberRows.map(m => ({
+        ...m,
+        endInstallment: m.endInstallment ?? header.installmentsCount,
+      })),
+      installments: installmentRows,
+    }
+  }
+
+  findInvoiceBalance(cardId: string, period: InvoicePeriod): Promise<InvoiceBalance> {
+    return findInvoiceBalance(this.db, cardId, period)
+  }
+
+  async applyPurchaseEdit({
+    purchaseId,
+    description,
+    category,
+    rebuild,
+    subscription,
+  }: PurchaseEditChanges): Promise<void> {
+    await this.db.transaction(async tx => {
+      if (!rebuild) {
+        await tx
+          .update(purchases)
+          .set({ description, category })
+          .where(eq(purchases.id, purchaseId))
+      } else {
+        const invoice = await getOrCreateInvoice(tx, {
+          cardId: rebuild.cardId,
+          month: rebuild.firstInvoice.month,
+          year: rebuild.firstInvoice.year,
+          dueDay: rebuild.dueDay,
+        })
+        // billing_period is kept: a subscription charge stays the charge of its period.
+        await tx
+          .update(purchases)
+          .set({
+            description,
+            category,
+            purchaseDate: rebuild.purchaseDate,
+            installmentsCount: rebuild.installmentsCount,
+            invoiceId: invoice.id,
+          })
+          .where(eq(purchases.id, purchaseId))
+
+        const oldSplits = tx
+          .select({ id: purchaseMembers.id })
+          .from(purchaseMembers)
+          .where(eq(purchaseMembers.purchaseId, purchaseId))
+        // installments.purchase_member_id has no FK: delete them explicitly, no orphans.
+        await tx.delete(installments).where(inArray(installments.purchaseMemberId, oldSplits))
+        await tx.delete(purchaseMembers).where(eq(purchaseMembers.purchaseId, purchaseId))
+
+        await insertPurchaseMembers(tx, {
+          purchaseId,
+          cardId: rebuild.cardId,
+          dueDay: rebuild.dueDay,
+          firstInvoice: rebuild.firstInvoice,
+          installmentsCount: rebuild.installmentsCount,
+          members: rebuild.members,
+        })
+      }
+
+      if (subscription) {
+        await tx
+          .update(subscriptions)
+          .set({ amount: subscription.amount })
+          .where(eq(subscriptions.id, subscription.id))
+      }
+    })
   }
 
   async findAnticipatedInstallments(pmId: string): Promise<AnticipatedInstallment[]> {

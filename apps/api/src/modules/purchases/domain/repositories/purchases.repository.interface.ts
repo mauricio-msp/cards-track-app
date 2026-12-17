@@ -1,5 +1,8 @@
 import type { PurchaseKind } from '@/db/schema'
+import type { MemberShareInput } from '@/modules/purchases/domain/purchase-plan'
 import type { CreatePurchaseInput } from '@/modules/purchases/http/dto/purchases.dto'
+import type { InvoiceBalance } from '@/utils/invoice-credit'
+import type { InvoicePeriod } from '@/utils/invoice-dates'
 import type { ManualClosing } from '@/utils/resolve-invoice-competence'
 
 export type PurchaseCard = {
@@ -65,6 +68,68 @@ export type PurchaseCreateResult = {
   }[]
 }
 
+/** Owned purchase targeted by a delete; `subscriptionId` blocks it (RF-24). */
+export type PurchaseDeleteTarget = { purchaseId: string; subscriptionId: string | null }
+export type PurchaseMemberDeleteTarget = { id: string; subscriptionId: string | null }
+
+/** Purchase with everything the edit form and the edit lock need. */
+export type PurchaseForEdit = {
+  purchaseId: string
+  cardId: string
+  card: { dueDay: number; closingOffsetDays: number }
+  description: string
+  category: string | null
+  purchaseDate: string
+  installmentsCount: number
+  kind: PurchaseKind
+  /**
+   * Invoice the purchase is billed from. Usually the one of its date, but a subscription
+   * charge caught up after its invoice closed is billed in a later one.
+   */
+  firstInvoice: { month: number; year: number }
+  subscriptionId: string | null
+  /** Current amount of the linked subscription (cents); null when it is inactive or deleted. */
+  subscriptionAmount: number | null
+  members: {
+    purchaseMemberId: string
+    memberId: string
+    name: string
+    amount: number
+    installmentAmount: number
+    startInstallment: number
+    endInstallment: number
+    anticipatedAt: Date | null
+  }[]
+  /** Every installment of every member split. */
+  installments: {
+    amount: number
+    paidAt: Date | null
+    anticipatedAt: Date | null
+    month: number
+    year: number
+    /** Manual closing date of the installment's invoice, null when it follows the card rule. */
+    invoiceClosedAt: string | null
+  }[]
+}
+
+/** Changes of one purchase edit, applied atomically. */
+export type PurchaseEditChanges = {
+  purchaseId: string
+  description: string
+  category: string
+  /** Present when money changes: the member split and installments are rebuilt. */
+  rebuild?: {
+    cardId: string
+    dueDay: number
+    purchaseDate: string
+    installmentsCount: number
+    firstInvoice: InvoicePeriod
+    members: MemberShareInput[]
+  }
+  /** New amount of the linked subscription for its next charges (RF-13). */
+  subscription?: { id: string; amount: number }
+}
+
 export interface IPurchasesRepository {
   // validation
   findCardByOwner(cardId: string, userId: string): Promise<PurchaseCard | null>
@@ -86,16 +151,13 @@ export interface IPurchasesRepository {
   ): Promise<PurchaseCreateResult>
 
   // delete
-  findPurchaseMemberByIdAndOwner(
-    pmId: string,
-    userId: string,
-  ): Promise<{ purchaseId: string } | null>
+  findPurchaseMemberByIdAndOwner(pmId: string, userId: string): Promise<PurchaseDeleteTarget | null>
   deletePurchase(purchaseId: string): Promise<void>
   findPurchaseMemberByIdMemberAndOwner(
     pmId: string,
     memberId: string,
     userId: string,
-  ): Promise<{ id: string } | null>
+  ): Promise<PurchaseMemberDeleteTarget | null>
   deletePurchaseMember(pmId: string): Promise<void>
 
   // anticipate
@@ -119,6 +181,11 @@ export interface IPurchasesRepository {
     paidAmounts?: PaidInstallmentAmount[]
   }): Promise<void>
   markPurchaseMemberAnticipated(pmId: string): Promise<void>
+
+  // edit
+  findPurchaseForEdit(pmId: string, userId: string): Promise<PurchaseForEdit | null>
+  findInvoiceBalance(cardId: string, period: InvoicePeriod): Promise<InvoiceBalance>
+  applyPurchaseEdit(changes: PurchaseEditChanges): Promise<void>
 
   // revert anticipation
   findAnticipatedInstallments(pmId: string): Promise<AnticipatedInstallment[]>

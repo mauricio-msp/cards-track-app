@@ -27,6 +27,9 @@ export const subscriptions = pgTable('subscriptions', {
   billingDay: integer('billing_day').notNull(),
 
   active: boolean('active').notNull().default(true),
+  // Start of the current active stretch (creation or last reactivation): charges are
+  // never generated for periods before it.
+  activeSince: timestamp('active_since').notNull().defaultNow(),
 
   createdAt: timestamp('created_at').notNull().defaultNow(),
   deletedAt: timestamp('deleted_at'),

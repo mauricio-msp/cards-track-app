@@ -2,6 +2,7 @@ import { createFileRoute, Link, Outlet, redirect, useMatches } from '@tanstack/r
 import React from 'react'
 
 import { AppSidebar } from '@/components/app-sidebar'
+import { SidebarToggle } from '@/components/sidebar-toggle'
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,7 +12,8 @@ import {
   BreadcrumbSeparator,
 } from '@/components/ui/breadcrumb'
 import { Separator } from '@/components/ui/separator'
-import { SidebarInset, SidebarProvider, SidebarTrigger } from '@/components/ui/sidebar'
+import { SidebarInset, SidebarProvider } from '@/components/ui/sidebar'
+import { SubscriptionsSync } from '@/features/subscriptions/components/subscriptions-sync'
 import { authClient } from '@/lib/auth-client'
 
 export const Route = createFileRoute('/_app')({
@@ -63,6 +65,7 @@ function RouteComponent() {
       data-layout={isFixedLayout ? 'fixed' : 'fluid'}
       className="data-[layout=fixed]:h-svh data-[layout=fixed]:overflow-hidden"
     >
+      <SubscriptionsSync />
       <AppSidebar />
       <SidebarInset
         data-layout={isFixedLayout ? 'fixed' : 'fluid'}
@@ -70,8 +73,12 @@ function RouteComponent() {
       >
         <header className="flex h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12">
           <div className="flex items-center gap-2 px-4">
-            <SidebarTrigger className="-ml-1" />
-            <Separator orientation="vertical" className="mr-2 data-[orientation=vertical]:h-4" />
+            <SidebarToggle className="-ml-1" />
+            {/* self-center: the base Separator stretches, which pins a fixed-height line to the top */}
+            <Separator
+              orientation="vertical"
+              className="mr-2 data-vertical:h-4 data-vertical:self-center"
+            />
             <Breadcrumb>
               <BreadcrumbList>
                 {flatCrumbs.map((crumb, index) => {

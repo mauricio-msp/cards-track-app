@@ -6,11 +6,16 @@ import type { AnticipatePurchaseController } from '@/modules/purchases/http/cont
 import type { CreatePurchaseController } from '@/modules/purchases/http/controllers/create-purchase.controller'
 import type { DeletePurchaseMemberController } from '@/modules/purchases/http/controllers/delete-purchase-member.controller'
 import type { DeletePurchaseController } from '@/modules/purchases/http/controllers/delete-purchase.controller'
+import type { GetPurchaseEditContextController } from '@/modules/purchases/http/controllers/get-purchase-edit-context.controller'
 import type { RevertAnticipationController } from '@/modules/purchases/http/controllers/revert-anticipation.controller'
+import type { UpdatePurchaseController } from '@/modules/purchases/http/controllers/update-purchase.controller'
 import {
   anticipatePurchaseDto,
   createPurchaseDto,
   purchaseCreateResultSchema,
+  purchaseEditContextSchema,
+  updatePurchaseDto,
+  updatePurchaseResultSchema,
 } from '@/modules/purchases/http/dto/purchases.dto'
 
 type Controllers = {
@@ -19,6 +24,8 @@ type Controllers = {
   deletePurchaseMember: DeletePurchaseMemberController
   anticipatePurchase: AnticipatePurchaseController
   revertAnticipation: RevertAnticipationController
+  getPurchaseEditContext: GetPurchaseEditContextController
+  updatePurchase: UpdatePurchaseController
 }
 
 const pmIdParam = z.object({ pmId: z.string().uuid() })
@@ -43,6 +50,25 @@ export const purchasesRoutes =
       (req, reply) => controllers.createPurchase.handle(req.body, req.user.id, reply, req.log),
     )
 
+    app.get(
+      '/api/purchases/:pmId/edit-context',
+      {
+        preHandler: [authMiddleware],
+        schema: {
+          summary: 'Dados de uma compra para edição e bloqueio de campos financeiros',
+          tags: ['Purchases'],
+          params: pmIdParam,
+          response: {
+            200: purchaseEditContextSchema,
+            404: z.object({ message: z.string() }),
+            500: z.object({ message: z.string() }),
+          },
+        },
+      },
+      (req, reply) =>
+        controllers.getPurchaseEditContext.handle(req.params.pmId, req.user.id, reply, req.log),
+    )
+
     app.delete(
       '/api/purchases/:pmId',
       {
@@ -54,6 +80,7 @@ export const purchasesRoutes =
           response: {
             200: z.object({ message: z.string() }),
             404: z.object({ message: z.string() }),
+            409: z.object({ message: z.string() }),
             500: z.object({ message: z.string() }),
           },
         },
@@ -73,6 +100,7 @@ export const purchasesRoutes =
           response: {
             200: z.object({ message: z.string() }),
             404: z.object({ message: z.string() }),
+            409: z.object({ message: z.string() }),
             500: z.object({ message: z.string() }),
           },
         },
@@ -85,6 +113,30 @@ export const purchasesRoutes =
           reply,
           req.log,
         ),
+    )
+
+    app.patch(
+      '/api/purchases/:pmId',
+      {
+        preHandler: [authMiddleware],
+        schema: {
+          summary: 'Editar despesa (texto sempre; valores só com a fatura em aberto)',
+          tags: ['Purchases'],
+          params: pmIdParam,
+          body: updatePurchaseDto,
+          response: {
+            200: updatePurchaseResultSchema,
+            400: z.object({ message: z.string() }),
+            404: z.object({ message: z.string() }),
+            409: z.object({ message: z.string() }),
+            500: z.object({ message: z.string() }),
+          },
+        },
+        // Surface the DTO's PT-BR message as-is (default prefixes "body/<field> ").
+        schemaErrorFormatter: errors => new Error(errors[0]?.message ?? 'Dados inválidos'),
+      },
+      (req, reply) =>
+        controllers.updatePurchase.handle(req.params.pmId, req.body, req.user.id, reply, req.log),
     )
 
     app.patch(

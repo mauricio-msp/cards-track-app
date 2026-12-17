@@ -2,8 +2,8 @@ export function resolveTargetPeriod(
   dueDay: number,
   month?: number,
   year?: number,
+  now: Date = new Date(),
 ): { targetMonth: number; targetYear: number } {
-  const now = new Date()
   let targetMonth = month ?? (now.getDate() > dueDay ? now.getMonth() + 1 : now.getMonth())
   let targetYear = year ?? now.getFullYear()
 

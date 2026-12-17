@@ -20,6 +20,8 @@ type InstallmentsCardProps = {
   register: UseFormRegister<CreatePurchaseFormValues>
   errors: FieldErrors<CreatePurchaseFormValues>
   isPending: boolean
+  /** Edit lock: the toggle (a Base UI Switch, not a native control) cannot change. */
+  disabled?: boolean
 }
 
 export function InstallmentsCard({
@@ -30,20 +32,21 @@ export function InstallmentsCard({
   register,
   errors,
   isPending,
+  disabled = false,
 }: InstallmentsCardProps) {
   return (
     <div
       data-active={installmentsEnabled || undefined}
-      data-disabled={isRecurring || undefined}
-      className="border rounded-lg p-3 flex flex-col gap-3 transition-colors data-active:border-primary/50 data-active:bg-primary/5 data-disabled:pointer-events-none data-disabled:opacity-50"
+      data-disabled={isRecurring || disabled || undefined}
+      className="flex flex-col gap-3 rounded-lg border p-3 transition-colors data-active:border-primary/50 data-active:bg-primary/5 data-disabled:pointer-events-none data-disabled:opacity-50"
     >
       <div className="flex items-start justify-between gap-2">
         <div>
-          <p className="text-sm font-medium leading-tight flex items-center gap-1">
-            <Layers className="size-4" />
+          <p className="flex items-center gap-1 text-sm leading-tight font-medium">
+            <Layers className="size-4 text-primary" />
             Compra parcelada
           </p>
-          <span className="text-xs text-muted-foreground mt-0.5">
+          <span className="mt-0.5 text-xs text-muted-foreground">
             Ative se a compra foi feita em parcelas.
           </span>
         </div>
@@ -51,7 +54,7 @@ export function InstallmentsCard({
         <Switch
           id="switch-purchase"
           checked={installmentsEnabled}
-          disabled={isRecurring}
+          disabled={isRecurring || disabled}
           onCheckedChange={v => {
             setInstallmentsEnabled(v)
             if (v) setIsRecurring(false)
@@ -62,7 +65,7 @@ export function InstallmentsCard({
       {installmentsEnabled && (
         <>
           <Separator />
-          <Field data-invalid={!!errors.installmentsCount} className="gap-1 w-40">
+          <Field data-invalid={!!errors.installmentsCount} className="w-40 gap-1">
             <FieldLabel htmlFor="installmentsCount">Número de parcelas</FieldLabel>
             <InputGroup className="dark:bg-background">
               <InputGroupAddon>
