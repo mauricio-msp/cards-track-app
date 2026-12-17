@@ -29,7 +29,9 @@ try {
       // Windows é case-insensitive e a junction pode reportar o drive em caixa diferente.
       const norm = p => (process.platform === 'win32' ? p.toLowerCase() : p)
       if (norm(current) === norm(resolve(target))) process.exit(0) // já aponta certo
-      console.warn(`[link-skills] .claude/skills aponta p/ ${current}; esperado ${resolve(target)}. Ajuste manual.`)
+      console.warn(
+        `[link-skills] .claude/skills aponta p/ ${current}; esperado ${resolve(target)}. Ajuste manual.`,
+      )
     } else {
       // Junction do Windows nem sempre é reportada como symlink; não sobrescrever nada existente.
       console.warn('[link-skills] .claude/skills já existe; mantendo como está.')

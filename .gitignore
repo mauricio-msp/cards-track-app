@@ -9,3 +9,5 @@ settings.local.json
 node_modules
 server/
 .playwright-mcp/
+.turbo
+backups/
