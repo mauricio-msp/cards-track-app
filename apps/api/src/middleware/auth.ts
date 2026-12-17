@@ -9,7 +9,7 @@ export async function authMiddleware(request: FastifyRequest, reply: FastifyRepl
 
   if (!session || !session.user) {
     return reply.status(401).send({
-      message: 'Unauthorized',
+      message: 'Não autorizado. Entre novamente.',
     })
   }
 

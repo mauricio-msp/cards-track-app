@@ -12,7 +12,10 @@ export async function apiRequest<T = unknown>(
 
   if (!response.ok) {
     const body = await response.json().catch(() => ({}))
-    throw new Error((body as { message?: string }).message ?? `HTTP ${response.status}`)
+    throw new Error(
+      (body as { message?: string }).message ??
+        `Não foi possível concluir a requisição (erro ${response.status}).`,
+    )
   }
 
   return response.json() as Promise<T>

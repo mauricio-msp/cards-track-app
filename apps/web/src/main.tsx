@@ -3,13 +3,22 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import { StrictMode } from 'react'
 import ReactDOM from 'react-dom/client'
 
+import { NotFoundScreen } from '@/components/app-status/not-found-screen'
+import { PendingScreen } from '@/components/app-status/pending-screen'
+import { RouteError } from '@/components/app-status/route-error'
 import { ThemeProvider } from '@/components/providers/theme-provider'
 import { Toaster } from '@/components/ui/sonner'
 // Import the generated route tree
 import { routeTree } from '@/routeTree.gen'
 
-// Create a new router instance
-const router = createRouter({ routeTree })
+// Create a new router instance. Status screens are the defaults for every route:
+// errors (incl. API still booting), unknown URLs and slow loads.
+const router = createRouter({
+  routeTree,
+  defaultErrorComponent: RouteError,
+  defaultNotFoundComponent: NotFoundScreen,
+  defaultPendingComponent: PendingScreen,
+})
 
 router.subscribe('onResolved', () => {
   const matches = router.state.matches
