@@ -18,7 +18,6 @@ import { Route as AuthForgotPasswordRouteImport } from './routes/_auth/forgot-pa
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppProjectionRouteImport } from './routes/_app/projection'
 import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
-import { Route as AppCoveragesRouteImport } from './routes/_app/coverages'
 import { Route as AppFixedExpensesIndexRouteImport } from './routes/_app/fixed-expenses/index'
 import { Route as MembersIdPublicRouteImport } from './routes/members.$id.public'
 import { Route as AppMembersIdRouteImport } from './routes/_app/members/$id'
@@ -68,11 +67,6 @@ const AppDashboardRoute = AppDashboardRouteImport.update({
   path: '/dashboard',
   getParentRoute: () => AppRoute,
 } as any)
-const AppCoveragesRoute = AppCoveragesRouteImport.update({
-  id: '/coverages',
-  path: '/coverages',
-  getParentRoute: () => AppRoute,
-} as any)
 const AppFixedExpensesIndexRoute = AppFixedExpensesIndexRouteImport.update({
   id: '/fixed-expenses/',
   path: '/fixed-expenses/',
@@ -101,7 +95,6 @@ const AppCreditCardIdRoute = AppCreditCardIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthIndexRoute
-  '/coverages': typeof AppCoveragesRoute
   '/dashboard': typeof AppDashboardRoute
   '/projection': typeof AppProjectionRoute
   '/settings': typeof AppSettingsRoute
@@ -116,7 +109,6 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof AuthIndexRoute
-  '/coverages': typeof AppCoveragesRoute
   '/dashboard': typeof AppDashboardRoute
   '/projection': typeof AppProjectionRoute
   '/settings': typeof AppSettingsRoute
@@ -133,7 +125,6 @@ export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_app': typeof AppRouteWithChildren
   '/_auth': typeof AuthRouteWithChildren
-  '/_app/coverages': typeof AppCoveragesRoute
   '/_app/dashboard': typeof AppDashboardRoute
   '/_app/projection': typeof AppProjectionRoute
   '/_app/settings': typeof AppSettingsRoute
@@ -151,7 +142,6 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/coverages'
     | '/dashboard'
     | '/projection'
     | '/settings'
@@ -166,7 +156,6 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/coverages'
     | '/dashboard'
     | '/projection'
     | '/settings'
@@ -182,7 +171,6 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_app'
     | '/_auth'
-    | '/_app/coverages'
     | '/_app/dashboard'
     | '/_app/projection'
     | '/_app/settings'
@@ -268,13 +256,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppDashboardRouteImport
       parentRoute: typeof AppRoute
     }
-    '/_app/coverages': {
-      id: '/_app/coverages'
-      path: '/coverages'
-      fullPath: '/coverages'
-      preLoaderRoute: typeof AppCoveragesRouteImport
-      parentRoute: typeof AppRoute
-    }
     '/_app/fixed-expenses/': {
       id: '/_app/fixed-expenses/'
       path: '/fixed-expenses'
@@ -314,7 +295,6 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppCoveragesRoute: typeof AppCoveragesRoute
   AppDashboardRoute: typeof AppDashboardRoute
   AppProjectionRoute: typeof AppProjectionRoute
   AppSettingsRoute: typeof AppSettingsRoute
@@ -325,7 +305,6 @@ interface AppRouteChildren {
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppCoveragesRoute: AppCoveragesRoute,
   AppDashboardRoute: AppDashboardRoute,
   AppProjectionRoute: AppProjectionRoute,
   AppSettingsRoute: AppSettingsRoute,

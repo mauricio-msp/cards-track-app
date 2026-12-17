@@ -15,7 +15,6 @@ import { env } from '@/env'
 import { auth } from '@/lib/auth'
 import { aiModule } from '@/modules/ai'
 import { cardsModule } from '@/modules/cards'
-import { coveragesModule } from '@/modules/coverages'
 import { fixedExpensesModule } from '@/modules/fixed-expenses'
 import { incomeModule } from '@/modules/income'
 import { invoicesModule } from '@/modules/invoices'
@@ -98,7 +97,6 @@ app.register(purchasesModule)
 // Subscriptions
 app.register(subscriptionsModule)
 app.register(memberPaymentsModule)
-app.register(coveragesModule)
 
 // Fixed expenses (outside cards)
 app.register(fixedExpensesModule)
