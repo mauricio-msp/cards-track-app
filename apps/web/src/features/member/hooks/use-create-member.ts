@@ -13,7 +13,7 @@ export function useCreateMember() {
     },
     onError: error => {
       console.error('Falha ao criar membro:', error)
-      toast.error('Falha ao criar membro. Por favor, tente novamente.')
+      toast.error(error.message)
     },
   })
 }

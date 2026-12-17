@@ -65,4 +65,21 @@ describe('CreateMemberUseCase', () => {
     expect(repo.create).not.toHaveBeenCalled()
     expect(result).toBe(fakeMember)
   })
+
+  it('looks up and restores by the trimmed name when the input has surrounding spaces', async () => {
+    const findByName = vi
+      .fn()
+      .mockImplementation((_userId: string, name: string) =>
+        Promise.resolve(
+          name === 'Naftali' ? { id: 'm-1', deletedAt: new Date(2026, 8, 23) } : null,
+        ),
+      )
+    const repo = makeRepo({ findByName, restore: vi.fn().mockResolvedValue(fakeMember) })
+
+    await new CreateMemberUseCase(repo).execute('user-1', { ...input, name: ' Naftali ' })
+
+    expect(findByName).toHaveBeenCalledWith('user-1', 'Naftali')
+    expect(repo.restore).toHaveBeenCalledWith('m-1', input)
+    expect(repo.create).not.toHaveBeenCalled()
+  })
 })

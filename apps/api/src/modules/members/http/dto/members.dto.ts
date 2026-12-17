@@ -4,7 +4,7 @@ import { z } from 'zod'
 import { members } from '@/db/schema'
 
 export const createMemberDto = z.object({
-  name: z.string().min(3),
+  name: z.string().trim().min(3),
   phone: z.string().nullish(),
   relationship: z.string(),
 })

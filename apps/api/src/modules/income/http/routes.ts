@@ -58,7 +58,8 @@ export const incomeRoutes =
       {
         ...base,
         schema: {
-          summary: 'Definir o membro que representa o usuário',
+          summary:
+            'Atualizar configurações de renda (membro, impostos, saldos em conta e da reserva)',
           tags,
           body: updateIncomeSettingsDto,
           response: { 200: message, ...errors },

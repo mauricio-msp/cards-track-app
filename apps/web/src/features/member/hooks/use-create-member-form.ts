@@ -5,7 +5,11 @@ import { z } from 'zod'
 import { useCreateMember } from '@/features/member/hooks'
 
 const CreateMemberFormSchema = z.object({
-  name: z.string().min(1, 'Nome é obrigatório').min(3, 'Nome deve ter no mínimo 3 caracteres'),
+  name: z
+    .string()
+    .trim()
+    .min(1, 'Nome é obrigatório')
+    .min(3, 'Nome deve ter no mínimo 3 caracteres'),
   relationship: z.string().min(1, 'Relacionamento é obrigatório'),
   phone: z
     .string()
