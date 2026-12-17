@@ -1,4 +1,5 @@
 import {
+  FixedExpenseDueDateChangeNotAllowedError,
   FixedExpenseInstallmentNotFoundError,
   FixedExpenseNotFoundError,
 } from '@/modules/fixed-expenses/domain/errors/fixed-expenses.errors'
@@ -8,8 +9,10 @@ import type {
 } from '@/modules/fixed-expenses/domain/repositories/fixed-expenses.repository.interface'
 import {
   type EstimatePropagation,
+  type InstallmentAmountUpdate,
   propagateEstimate,
   propagateRecurring,
+  reestimateVariable,
 } from '@/modules/fixed-expenses/domain/schedule'
 import type { UpdateFixedExpenseInstallmentInput } from '@/modules/fixed-expenses/http/dto/fixed-expenses.dto'
 
@@ -31,17 +34,33 @@ export class UpdateFixedExpenseInstallmentUseCase {
     const installment = expense.installments.find(i => i.number === number)
     if (!installment) throw new FixedExpenseInstallmentNotFoundError()
 
+    // Only variable bills (power, water) move their due date; the others keep the schedule
+    if (data.dueDate !== undefined && !expense.variableAmount) {
+      throw new FixedExpenseDueDateChangeNotAllowedError()
+    }
+
     const patch: InstallmentPatch = {}
-    let propagation: EstimatePropagation | null = null
+    if (data.dueDate !== undefined) patch.dueDate = data.dueDate
+    let propagation: EstimatePropagation | InstallmentAmountUpdate[] | null = null
 
     if (data.amount !== undefined) {
-      patch.amount = data.amount
+      const amount = data.amount
+      patch.amount = amount
       patch.isEstimated = false
-      // Recurring: a price change applies from this month on; installment: refreshes estimates
-      propagation =
-        expense.kind === 'recurring'
-          ? propagateRecurring(expense.installments, number, data.amount)
-          : propagateEstimate(expense.installments, number, data.amount)
+      // Variable: never copies the bill, only re-averages the later estimates; fixed recurring: a
+      // price change applies from this month on; installment: refreshes estimates
+      if (expense.variableAmount) {
+        const confirmed = expense.installments.map(i =>
+          i.number === number ? { ...i, amount, isEstimated: false } : i,
+        )
+        const updates = reestimateVariable(confirmed)
+        propagation = updates.length > 0 ? updates : null
+      } else {
+        propagation =
+          expense.kind === 'recurring'
+            ? propagateRecurring(expense.installments, number, amount)
+            : propagateEstimate(expense.installments, number, amount)
+      }
     }
 
     if (data.paid !== undefined) {

@@ -21,8 +21,8 @@ describe('extendRecurring', () => {
       firstDueDate: '2026-12-10',
       dueDay: 10,
       existing: [
-        { number: 1, amount: 9990 },
-        { number: 2, amount: 11990 },
+        { number: 1, amount: 9990, isEstimated: false },
+        { number: 2, amount: 11990, isEstimated: false },
       ],
       untilDate: '2027-03-31',
     })
@@ -37,7 +37,7 @@ describe('extendRecurring', () => {
       extendRecurring({
         firstDueDate: '2026-12-10',
         dueDay: 10,
-        existing: [{ number: 1, amount: 9990 }],
+        existing: [{ number: 1, amount: 9990, isEstimated: false }],
         untilDate: '2026-12-31',
       }),
     ).toEqual([])

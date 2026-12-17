@@ -6,6 +6,7 @@ export type CreateFixedExpenseRequest = {
   memberId: string
   name: string
   kind: 'installment' | 'recurring'
+  variableAmount?: boolean // recurring only: amount changes every month (estimated until confirmed)
   dueDay: number
   firstDueDate: string // YYYY-MM-DD
   installmentsCount?: number // installment only
@@ -21,7 +22,12 @@ export async function createFixedExpense(data: CreateFixedExpenseRequest) {
   })
 }
 
-export type UpdateFixedExpenseRequest = { id: string; name?: string; memberId?: string }
+export type UpdateFixedExpenseRequest = {
+  id: string
+  name?: string
+  memberId?: string
+  variableAmount?: boolean // recurring only: switch between fixed and variable amount
+}
 
 export async function updateFixedExpense({ id, ...body }: UpdateFixedExpenseRequest) {
   await apiRequest(`/api/fixed-expenses/${id}`, {
@@ -40,6 +46,7 @@ export type UpdateFixedExpenseInstallmentRequest = {
   number: number
   amount?: number
   paid?: boolean
+  dueDate?: string // YYYY-MM-DD, variable bills only
 }
 
 export async function updateFixedExpenseInstallment({

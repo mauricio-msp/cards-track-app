@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  countKindSwitchAffected,
   firstDueFromPaid,
   formatIsoDate,
   isDueByToday,
@@ -70,5 +71,24 @@ describe('start date helpers', () => {
   it('clamps day 31 in short months', () => {
     expect(toIsoDate(nextDueOnOrAfter(new Date(2027, 1, 10), 31))).toBe('2027-02-28')
     expect(toIsoDate(firstDueFromPaid(new Date(2027, 2, 31), 31, 2))).toBe('2027-02-28')
+  })
+})
+
+describe('countKindSwitchAffected', () => {
+  const today = new Date(2026, 11, 4) // December 2026
+  const months = [
+    { dueDate: '2026-11-10', isEstimated: false, paidAt: '2026-11-10T12:00:00Z' },
+    { dueDate: '2026-12-10', isEstimated: true, paidAt: null }, // current month
+    { dueDate: '2027-01-10', isEstimated: true, paidAt: null },
+    { dueDate: '2027-02-10', isEstimated: false, paidAt: '2026-12-01T12:00:00Z' }, // paid ahead
+    { dueDate: '2027-03-10', isEstimated: false, paidAt: null },
+  ]
+
+  it('to variable counts unpaid months after the current one', () => {
+    expect(countKindSwitchAffected(months, true, today)).toBe(2)
+  })
+
+  it('to fixed counts unpaid estimated months', () => {
+    expect(countKindSwitchAffected(months, false, today)).toBe(2)
   })
 })

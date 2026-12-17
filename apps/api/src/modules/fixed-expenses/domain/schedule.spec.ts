@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildSchedule, propagateEstimate, type ScheduleInstallment, summarize } from './schedule'
+import {
+  buildSchedule,
+  propagateEstimate,
+  RECURRING_SUMMARY_BILLS,
+  type ScheduleInstallment,
+  summarize,
+} from './schedule'
 
 const REAL_AMOUNTS = [
   207000, 207000, 190232, 192488, 194622, 196802, 198911, 201300, 203476, 205800, 208084,
@@ -159,6 +165,34 @@ describe('summarize', () => {
       amount: 208084,
       isEstimated: true,
     })
+  })
+
+  it('limits the remaining amount to the next N unpaid bills (recurring horizon has 13 months)', () => {
+    // Regression BUG-04: horizon covers the current month + 12, so 13 unpaid bills exist
+    const bills = Array.from({ length: 13 }, (_, i) => ({
+      number: i + 1,
+      dueDate: '2026-12-08', // summarize orders by number; the date does not matter here
+      amount: 25000,
+      isEstimated: i >= 12,
+      paidAt: null,
+    }))
+
+    expect(summarize(bills).remainingAmount).toBe(13 * 25000)
+    const limited = summarize(bills, { pendingLimit: RECURRING_SUMMARY_BILLS })
+    expect(limited.remainingAmount).toBe(12 * 25000)
+    // The only estimated bill is the 13th, outside the 12 counted
+    expect(limited.hasEstimatedRemaining).toBe(false)
+  })
+
+  it('counts paid bills out of the limit (only unpaid ones fill the 12)', () => {
+    const bills = Array.from({ length: 14 }, (_, i) => ({
+      number: i + 1,
+      dueDate: '2027-01-08',
+      amount: 100,
+      isEstimated: false,
+      paidAt: i < 2 ? new Date() : null,
+    }))
+    expect(summarize(bills, { pendingLimit: 12 }).remainingAmount).toBe(1200)
   })
 
   it('returns null next installment when everything is paid', () => {

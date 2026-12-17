@@ -15,8 +15,10 @@ export class CreateFixedExpenseUseCase {
     if (!member) throw new FixedExpenseMemberNotFoundError()
 
     const isRecurring = data.kind === 'recurring'
+    const isVariable = isRecurring && data.variableAmount
     // Recurring: generate from the first due date up to the horizon (at least one month); the
-    // rest is generated on demand. Their amounts are known prices, never estimates.
+    // rest is generated on demand. Fixed amounts are known prices, never estimates; variable ones
+    // (power, water) are all estimated by the informed approximate value until each bill arrives.
     const count = isRecurring
       ? Math.max(1, countDueUntil(data.firstDueDate, data.dueDay, recurringHorizon(this.now())))
       : (data.installmentsCount as number) // DTO guarantees it for installment expenses
@@ -25,7 +27,7 @@ export class CreateFixedExpenseUseCase {
     const paidAt = this.now()
     const schedule = built.map(entry => ({
       ...entry,
-      isEstimated: isRecurring ? false : entry.isEstimated,
+      isEstimated: isVariable ? true : isRecurring ? false : entry.isEstimated,
       paidAt: entry.number <= paidUntil ? paidAt : null,
     }))
 
@@ -35,6 +37,7 @@ export class CreateFixedExpenseUseCase {
         memberId: data.memberId,
         name: data.name,
         kind: data.kind,
+        variableAmount: isVariable,
         dueDay: data.dueDay,
         // Normalized to the real first due date (due day applied to the first month)
         firstDueDate: schedule[0].dueDate,

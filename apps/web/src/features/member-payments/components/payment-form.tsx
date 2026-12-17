@@ -15,6 +15,7 @@ import {
   centsToBRLMask,
   useMemberPaymentForm,
 } from '@/features/member-payments/hooks/forms/use-member-payment-form'
+import { calendarNavRange } from '@/lib/calendar'
 import { cn } from '@/lib/utils'
 
 type PaymentFormProps = {
@@ -106,7 +107,7 @@ export function PaymentForm({
             />
             <label
               htmlFor="full-payment"
-              className="text-sm text-muted-foreground cursor-pointer select-none"
+              className="cursor-pointer text-sm text-muted-foreground select-none"
             >
               Quitação total
             </label>
@@ -145,7 +146,7 @@ export function PaymentForm({
                       variant="outline"
                       aria-invalid={!!errors.paidAt}
                       className={cn(
-                        'justify-start font-normal gap-2 px-3',
+                        'justify-start gap-2 px-3 font-normal',
                         !!errors.paidAt && 'border-destructive text-destructive',
                         !field.value && 'text-muted-foreground',
                       )}
@@ -161,6 +162,7 @@ export function PaymentForm({
                     selected={field.value}
                     defaultMonth={field.value}
                     captionLayout="dropdown"
+                    {...calendarNavRange()}
                     onSelect={date => field.onChange(date)}
                   />
                 </PopoverContent>
@@ -183,7 +185,7 @@ export function PaymentForm({
       </FieldGroup>
 
       {isEditing ? (
-        <div className="flex justify-end gap-2 pt-3 border-t">{actions}</div>
+        <div className="flex justify-end gap-2 border-t pt-3">{actions}</div>
       ) : (
         <DialogFooter>{actions}</DialogFooter>
       )}

@@ -1,12 +1,12 @@
 import { Link } from '@tanstack/react-router'
 import { CalendarClock, ExternalLink, ReceiptText } from 'lucide-react'
 
-import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
 import { HiddenValue } from '@/components/ui/hidden-value'
 import type { MemberFixedExpenseItem } from '@/features/fixed-expenses/api/schemas'
 import { EstimatedBadge } from '@/features/fixed-expenses/components/estimated-badge'
+import { ExpenseTypeBadge } from '@/features/fixed-expenses/components/expense-type-badge'
 import { InstallmentPaidSwitch } from '@/features/fixed-expenses/components/installment-paid-switch'
 import { formatIsoDate } from '@/features/fixed-expenses/lib/schedule'
 import { formatPrice } from '@/lib/utils'
@@ -15,16 +15,19 @@ import { formatPrice } from '@/lib/utils'
 export function MemberFixedExpenseCard({ item }: { item: MemberFixedExpenseItem }) {
   const { installment } = item
   const paid = !!installment.paidAt
+  const recurring = item.kind === 'recurring'
+  // Recurring bills have no installments: they are the month's bill ("conta")
+  const subject = recurring
+    ? `Conta de ${item.name}`
+    : `Parcela ${installment.number} de ${item.name}`
 
   return (
-    <Card className="w-xs md:w-md shrink-0 flex flex-col h-full gap-0 snap-start">
-      <CardHeader className="flex items-center gap-2 shrink-0 border-b justify-between">
-        <div className="flex items-center gap-2 min-w-0">
-          <ReceiptText className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <span className="font-medium truncate">{item.name}</span>
-          <Badge variant="outline" className="shrink-0">
-            Despesa fixa
-          </Badge>
+    <Card className="flex h-full w-xs shrink-0 snap-start flex-col gap-0 md:w-md">
+      <CardHeader className="flex shrink-0 items-center justify-between gap-2 border-b">
+        <div className="flex min-w-0 items-center gap-2">
+          <ReceiptText className="size-4 shrink-0 text-primary" aria-hidden="true" />
+          <span className="truncate font-medium">{item.name}</span>
+          <ExpenseTypeBadge kind={item.kind} variableAmount={item.variableAmount} />
         </div>
         <Button
           variant="ghost"
@@ -43,38 +46,42 @@ export function MemberFixedExpenseCard({ item }: { item: MemberFixedExpenseItem 
         </Button>
       </CardHeader>
 
-      <CardContent className="flex-1 min-h-0 px-4 py-4">
-        <div className="py-4 px-2 grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 dark:bg-background bg-muted rounded-xl border border-accent">
+      <CardContent className="min-h-0 flex-1 px-4 py-4">
+        <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 rounded-xl border border-accent bg-muted px-2 py-4 dark:bg-background">
           <p className="text-sm text-primary">
-            {item.kind === 'recurring'
-              ? 'Conta mensal'
-              : `Parcela ${installment.number}/${item.installmentsCount}`}
+            {recurring ? 'Conta mensal' : `Parcela ${installment.number}/${item.installmentsCount}`}
           </p>
           <div className="flex items-center justify-end">
             {installment.isEstimated && <EstimatedBadge />}
           </div>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <CalendarClock className="size-3" aria-hidden="true" />
-            Vence {formatIsoDate(installment.dueDate)}
+            {item.variableAmount && installment.isEstimated ? 'Previsto para' : 'Vence'}{' '}
+            {formatIsoDate(installment.dueDate)}
           </span>
           <div className="justify-self-end">
             <InstallmentPaidSwitch
               fixedExpenseId={item.fixedExpenseId}
               number={installment.number}
               paid={paid}
-              label={`Parcela ${installment.number} de ${item.name} paga`}
+              subject={subject}
+              estimated={
+                item.variableAmount && installment.isEstimated
+                  ? { name: item.name, dueDate: installment.dueDate, amount: installment.amount }
+                  : undefined
+              }
             />
           </div>
         </div>
       </CardContent>
 
-      <CardFooter className="border-t gap-4 justify-between shrink-0">
+      <CardFooter className="shrink-0 justify-between gap-4 border-t">
         <div className="flex flex-col">
-          <span className="text-sm">Parcela do mês</span>
+          <span className="text-sm">{recurring ? 'Conta do mês' : 'Parcela do mês'}</span>
           <span className="text-xs text-muted-foreground">Fora do cartão</span>
         </div>
-        <HiddenValue className="w-24 h-7 dark:bg-muted-foreground/20">
-          <span className="text-lg text-destructive font-semibold">
+        <HiddenValue className="h-7 w-24 dark:bg-muted-foreground/20">
+          <span className="text-lg font-semibold text-destructive">
             {formatPrice(installment.amount / 100)}
           </span>
         </HiddenValue>

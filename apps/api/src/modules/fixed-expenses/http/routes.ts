@@ -8,6 +8,7 @@ import type { EndRecurringFixedExpenseController } from '@/modules/fixed-expense
 import type { GetFixedExpenseController } from '@/modules/fixed-expenses/http/controllers/get-fixed-expense.controller'
 import type { GetFixedExpensesController } from '@/modules/fixed-expenses/http/controllers/get-fixed-expenses.controller'
 import type { GetMemberFixedExpensesController } from '@/modules/fixed-expenses/http/controllers/get-member-fixed-expenses.controller'
+import type { GetPendingEstimatesController } from '@/modules/fixed-expenses/http/controllers/get-pending-estimates.controller'
 import type { PayOverdueInstallmentsController } from '@/modules/fixed-expenses/http/controllers/pay-overdue-installments.controller'
 import type { UpdateFixedExpenseInstallmentController } from '@/modules/fixed-expenses/http/controllers/update-fixed-expense-installment.controller'
 import type { UpdateFixedExpenseController } from '@/modules/fixed-expenses/http/controllers/update-fixed-expense.controller'
@@ -21,6 +22,7 @@ import {
   memberFixedExpenseItemResponse,
   memberFixedExpensesQueryDto,
   memberIdParams,
+  pendingEstimateResponse,
   updateFixedExpenseDto,
   updateFixedExpenseInstallmentDto,
 } from '@/modules/fixed-expenses/http/dto/fixed-expenses.dto'
@@ -35,6 +37,7 @@ type Controllers = {
   payOverdueInstallments: PayOverdueInstallmentsController
   getMemberFixedExpenses: GetMemberFixedExpensesController
   endRecurringFixedExpense: EndRecurringFixedExpenseController
+  getPendingEstimates: GetPendingEstimatesController
 }
 
 const messageResponse = z.object({ message: z.string() })
@@ -80,6 +83,23 @@ export const fixedExpensesRoutes =
         },
       },
       (req, reply) => controllers.getFixedExpenses.handle(req.user.id, reply, req.log),
+    )
+
+    app.get(
+      '/api/fixed-expenses/pending-estimates',
+      {
+        preHandler: [authMiddleware],
+        schemaErrorFormatter,
+        schema: {
+          summary: 'Contas de valor variável ainda estimadas que vencem em até 7 dias ou vencidas',
+          tags: ['Fixed Expenses'],
+          response: {
+            200: z.object({ items: z.array(pendingEstimateResponse) }),
+            500: messageResponse,
+          },
+        },
+      },
+      (req, reply) => controllers.getPendingEstimates.handle(req.user.id, reply, req.log),
     )
 
     app.get(
@@ -137,7 +157,8 @@ export const fixedExpensesRoutes =
         preHandler: [authMiddleware],
         schemaErrorFormatter,
         schema: {
-          summary: 'Atualizar nome/membro da despesa fixa',
+          summary:
+            'Atualizar nome/membro da despesa fixa ou trocar recorrente entre fixo e variável',
           tags: ['Fixed Expenses'],
           params: fixedExpenseIdParams,
           body: updateFixedExpenseDto,
@@ -145,6 +166,7 @@ export const fixedExpensesRoutes =
             200: messageResponse,
             400: messageResponse,
             404: messageResponse,
+            422: messageResponse,
             500: messageResponse,
           },
         },
@@ -175,7 +197,7 @@ export const fixedExpensesRoutes =
         preHandler: [authMiddleware],
         schemaErrorFormatter,
         schema: {
-          summary: 'Atualizar valor e/ou status de pagamento de uma parcela',
+          summary: 'Atualizar valor, status de pagamento ou data (conta variável) de uma parcela',
           tags: ['Fixed Expenses'],
           params: fixedExpenseInstallmentParams,
           body: updateFixedExpenseInstallmentDto,
@@ -183,6 +205,7 @@ export const fixedExpensesRoutes =
             200: messageResponse,
             400: messageResponse,
             404: messageResponse,
+            422: messageResponse,
             500: messageResponse,
           },
         },

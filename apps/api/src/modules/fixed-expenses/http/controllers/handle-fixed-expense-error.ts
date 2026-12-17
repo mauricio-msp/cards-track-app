@@ -1,7 +1,9 @@
 import type { FastifyBaseLogger, FastifyReply } from 'fastify'
 
 import {
+  FixedExpenseDueDateChangeNotAllowedError,
   FixedExpenseInstallmentNotFoundError,
+  FixedExpenseKindChangeNotAllowedError,
   FixedExpenseMemberNotFoundError,
   FixedExpenseNotFoundError,
   FixedExpenseNotRecurringError,
@@ -25,6 +27,12 @@ export function handleFixedExpenseError(
     err instanceof FixedExpenseNotRecurringError
   ) {
     return reply.status(400).send({ message: err.message })
+  }
+  if (
+    err instanceof FixedExpenseKindChangeNotAllowedError ||
+    err instanceof FixedExpenseDueDateChangeNotAllowedError
+  ) {
+    return reply.status(422).send({ message: err.message })
   }
   log.error(err)
   return reply.status(500).send({ message: fallbackMessage })

@@ -10,20 +10,20 @@ import {
   InputGroupText,
 } from '@/components/ui/input-group'
 import { useUpdateFixedExpenseInstallment } from '@/features/fixed-expenses/hooks/use-fixed-expense-mutations'
+import { centsToInput } from '@/features/fixed-expenses/lib/schedule'
 import { applyBRLMask, formatPrice, formatValueToCents } from '@/lib/utils'
-
-function centsToInput(cents: number) {
-  return (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })
-}
 
 export function InstallmentAmountCell({
   fixedExpenseId,
   number,
   amount,
+  itemLabel = `parcela ${number}`,
 }: {
   fixedExpenseId: string
   number: number
   amount: number
+  /** How the row is named in labels: "parcela 3" or, for recurring bills, "conta de Mar/27" */
+  itemLabel?: string
 }) {
   const [editing, setEditing] = useState(false)
   const [value, setValue] = useState('')
@@ -56,7 +56,7 @@ export function InstallmentAmountCell({
           size="icon-xs"
           variant="ghost"
           onClick={startEditing}
-          aria-label={`Editar valor da parcela ${number}`}
+          aria-label={`Editar valor da ${itemLabel}`}
         >
           <PencilLine />
         </Button>
@@ -76,7 +76,7 @@ export function InstallmentAmountCell({
             inputMode="numeric"
             value={value}
             disabled={isPending}
-            aria-label={`Valor da parcela ${number}`}
+            aria-label={`Valor da ${itemLabel}`}
             aria-invalid={!!error}
             onChange={event => {
               setValue(applyBRLMask(event.target.value))

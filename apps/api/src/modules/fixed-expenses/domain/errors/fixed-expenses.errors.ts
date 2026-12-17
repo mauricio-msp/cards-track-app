@@ -25,3 +25,17 @@ export class FixedExpenseNotRecurringError extends Error {
     this.name = 'FixedExpenseNotRecurringError'
   }
 }
+
+export class FixedExpenseKindChangeNotAllowedError extends Error {
+  constructor() {
+    super('Apenas despesas recorrentes podem trocar entre valor fixo e variável')
+    this.name = 'FixedExpenseKindChangeNotAllowedError'
+  }
+}
+
+export class FixedExpenseDueDateChangeNotAllowedError extends Error {
+  constructor() {
+    super('Apenas contas de valor variável podem ter a data de vencimento alterada')
+    this.name = 'FixedExpenseDueDateChangeNotAllowedError'
+  }
+}

@@ -26,6 +26,9 @@ describe('fixed-expenses routes — validation', () => {
   const updateInstallment = {
     handle: vi.fn((_i, _n, _b, _u, reply) => reply.status(200).send({ message: 'ok' })),
   }
+  const pending = {
+    handle: vi.fn((_u, reply) => reply.status(200).send({ items: [] })),
+  }
   const app = fastify().withTypeProvider<ZodTypeProvider>()
 
   beforeAll(async () => {
@@ -36,11 +39,14 @@ describe('fixed-expenses routes — validation', () => {
         createFixedExpense: create,
         getFixedExpenses: { handle: vi.fn() },
         getFixedExpense: { handle: vi.fn() },
-        updateFixedExpense: { handle: vi.fn() },
+        updateFixedExpense: {
+          handle: vi.fn((_i, _b, _u, reply) => reply.status(200).send({ message: 'ok' })),
+        },
         deleteFixedExpense: { handle: vi.fn() },
         updateFixedExpenseInstallment: updateInstallment,
         payOverdueInstallments: { handle: vi.fn() },
         getMemberFixedExpenses: { handle: vi.fn() },
+        getPendingEstimates: pending,
       } as never),
     )
     await app.ready()
@@ -76,10 +82,37 @@ describe('fixed-expenses routes — validation', () => {
     [{ name: '   ' }, 'Nome é obrigatório'],
     [{ paidInstallments: 38 }, 'Parcelas pagas não pode passar do total de parcelas'],
     [{ firstDueDate: '2026-02-31' }, 'Data inválida'],
+    [{ variableAmount: true }, 'Valor variável só vale para despesa recorrente'],
   ])('rejects %o with a PT-BR message', async (override, message) => {
     const res = await post({ ...validBody, ...override })
     expect(res.statusCode).toBe(400)
     expect(res.json()).toEqual({ message })
+  })
+
+  it('accepts a variable-amount recurring body', async () => {
+    const res = await post({
+      ...validBody,
+      kind: 'recurring',
+      installmentsCount: undefined,
+      variableAmount: true,
+    })
+    expect(res.statusCode).toBe(201)
+  })
+
+  it('routes pending-estimates to its own handler, not to /:id', async () => {
+    const res = await app.inject({ method: 'GET', url: '/api/fixed-expenses/pending-estimates' })
+    expect(res.statusCode).toBe(200)
+    expect(res.json()).toEqual({ items: [] })
+    expect(pending.handle).toHaveBeenCalledTimes(1)
+  })
+
+  it('accepts a variableAmount-only expense patch', async () => {
+    const res = await app.inject({
+      method: 'PATCH',
+      url: `/api/fixed-expenses/${EXPENSE_ID}`,
+      payload: { variableAmount: true },
+    })
+    expect(res.statusCode).toBe(200)
   })
 
   it('rejects an empty expense patch', async () => {
@@ -107,6 +140,19 @@ describe('fixed-expenses routes — validation', () => {
     expect(res.statusCode).toBe(400)
     expect(res.json()).toEqual({ message: 'Informe o valor ou o status de pagamento' })
     expect(updateInstallment.handle).not.toHaveBeenCalled()
+  })
+
+  it('accepts a dueDate-only installment patch and validates the date', async () => {
+    const patch = (payload: object) =>
+      app.inject({
+        method: 'PATCH',
+        url: `/api/fixed-expenses/${EXPENSE_ID}/installments/2`,
+        payload,
+      })
+    expect((await patch({ dueDate: '2026-10-14' })).statusCode).toBe(200)
+    const invalid = await patch({ dueDate: '2026-02-31' })
+    expect(invalid.statusCode).toBe(400)
+    expect(invalid.json().message).toBe('Data inválida')
   })
 
   it('accepts a paid-only installment patch', async () => {

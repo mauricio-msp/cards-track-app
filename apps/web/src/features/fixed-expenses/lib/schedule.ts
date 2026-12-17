@@ -79,3 +79,23 @@ export function firstDueFromPaid(today: Date, dueDay: number, paidCount: number)
   const lastPaid = lastDueOnOrBefore(today, dueDay)
   return dueDateIn(lastPaid.getFullYear(), lastPaid.getMonth() - (paidCount - 1), dueDay)
 }
+
+/** Cents as the masked BRL input text (e.g. 27333 → "273,33"). */
+export function centsToInput(cents: number): string {
+  return (cents / 100).toLocaleString('pt-BR', { minimumFractionDigits: 2 })
+}
+
+/**
+ * Months a fixed ↔ variable switch re-values (same rule as the api): to variable, unpaid months
+ * after the current one; to fixed, unpaid months still estimated.
+ */
+export function countKindSwitchAffected(
+  installments: { dueDate: string; isEstimated: boolean; paidAt: string | null }[],
+  toVariable: boolean,
+  today: Date = new Date(),
+): number {
+  const monthEnd = toIsoDate(new Date(today.getFullYear(), today.getMonth() + 1, 0))
+  return installments.filter(i =>
+    toVariable ? !i.paidAt && i.dueDate > monthEnd : !i.paidAt && i.isEstimated,
+  ).length
+}

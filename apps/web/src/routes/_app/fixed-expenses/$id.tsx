@@ -7,7 +7,10 @@ import {
 } from '@/features/fixed-expenses/components/fixed-expenses-boundary'
 
 export const Route = createFileRoute('/_app/fixed-expenses/$id')({
-  loader: () => ({ crumbs: ['Despesas fixas', 'Cronograma'] }),
+  // A string crumb links to this route's own path: the parent crumb needs its explicit target
+  loader: () => ({
+    crumbs: [{ label: 'Despesas fixas', to: '/fixed-expenses' }, 'Cronograma'],
+  }),
   head: () => ({
     meta: [{ title: 'Despesa fixa' }],
   }),

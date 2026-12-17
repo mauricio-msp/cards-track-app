@@ -6,6 +6,7 @@ import { HiddenValue } from '@/components/ui/hidden-value'
 import { Progress } from '@/components/ui/progress'
 import type { FixedExpenseSummary } from '@/features/fixed-expenses/api/schemas'
 import { EstimatedBadge } from '@/features/fixed-expenses/components/estimated-badge'
+import { ExpenseTypeBadge } from '@/features/fixed-expenses/components/expense-type-badge'
 import { formatIsoDate } from '@/features/fixed-expenses/lib/schedule'
 import { formatPrice } from '@/lib/utils'
 
@@ -20,7 +21,7 @@ export function FixedExpenseSummaryCard({ expense }: { expense: FixedExpenseSumm
     <Link
       to="/fixed-expenses/$id"
       params={{ id: expense.id }}
-      className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="rounded-xl focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none"
       aria-label={`Abrir cronograma de ${expense.name}`}
     >
       <Card className="h-full transition-colors hover:border-primary/50">
@@ -29,10 +30,13 @@ export function FixedExpenseSummaryCard({ expense }: { expense: FixedExpenseSumm
             <div className="min-w-0">
               <CardTitle className="truncate">{expense.name}</CardTitle>
               <CardDescription>
-                {expense.memberName} · {recurring ? 'recorrente, ' : ''}vence todo dia{' '}
-                {expense.dueDay}
+                {expense.memberName} ·{' '}
+                {expense.variableAmount
+                  ? `vence por volta do dia ${expense.dueDay}`
+                  : `vence todo dia ${expense.dueDay}`}
                 {expense.endedOn && ` · encerrada em ${formatIsoDate(expense.endedOn)}`}
               </CardDescription>
+              <ExpenseTypeBadge kind={expense.kind} variableAmount={expense.variableAmount} />
             </div>
             <ChevronRight className="size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
           </div>
@@ -62,9 +66,9 @@ export function FixedExpenseSummaryCard({ expense }: { expense: FixedExpenseSumm
             </div>
             <div>
               <dt className="text-muted-foreground">
-                {recurring
-                  ? 'Próximos 12 meses'
-                  : `Saldo restante${expense.hasEstimatedRemaining ? ' (estimado)' : ''}`}
+                {/* Recurring: the api sums only the next 12 unpaid bills (RECURRING_SUMMARY_BILLS) */}
+                {recurring ? 'Próximas 12 contas' : 'Saldo restante'}
+                {expense.hasEstimatedRemaining && ' (estimado)'}
               </dt>
               <dd className="font-semibold tabular-nums">
                 <HiddenValue placeholder="****">
@@ -77,7 +81,7 @@ export function FixedExpenseSummaryCard({ expense }: { expense: FixedExpenseSumm
           {next ? (
             <div className="flex items-center justify-between gap-2 rounded-lg border bg-muted/40 px-3 py-2 text-sm">
               <span className="flex items-center gap-2">
-                <CalendarClock className="size-4 text-muted-foreground" aria-hidden="true" />
+                <CalendarClock className="size-4 text-primary" aria-hidden="true" />
                 Próxima: {formatIsoDate(next.dueDate)}
               </span>
               <span className="flex items-center gap-2">

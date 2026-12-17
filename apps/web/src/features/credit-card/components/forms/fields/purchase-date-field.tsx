@@ -7,6 +7,7 @@ import { Calendar } from '@/components/ui/calendar'
 import { Field, FieldError, FieldLabel } from '@/components/ui/field'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { CreatePurchaseFormValues } from '@/features/credit-card/hooks'
+import { calendarNavRange } from '@/lib/calendar'
 
 type PurchaseDateFieldProps = {
   control: Control<CreatePurchaseFormValues>
@@ -43,6 +44,7 @@ export function PurchaseDateField({
                 selected={field.value}
                 defaultMonth={field.value}
                 captionLayout="dropdown"
+                {...calendarNavRange()}
                 onSelect={date => {
                   field.onChange(date)
                   setCalendarOpen(false)

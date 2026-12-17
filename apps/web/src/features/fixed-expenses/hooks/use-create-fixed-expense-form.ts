@@ -2,7 +2,9 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 
+import type { CreateFixedExpenseRequest } from '@/features/fixed-expenses/api/mutations'
 import { useCreateFixedExpense } from '@/features/fixed-expenses/hooks/use-fixed-expense-mutations'
+import { EXPENSE_TYPE_VALUES, fromExpenseType } from '@/features/fixed-expenses/lib/expense-type'
 import {
   firstDueFromPaid,
   MAX_INSTALLMENTS,
@@ -13,9 +15,10 @@ import { formatValueToCents } from '@/lib/utils'
 
 const optionalNumber = z.number().optional()
 
-const CreateFixedExpenseFormSchema = z
+export const CreateFixedExpenseFormSchema = z
   .object({
-    kind: z.enum(['installment', 'recurring']),
+    // No default: the user must pick one of the three types consciously
+    type: z.enum(EXPENSE_TYPE_VALUES, { error: 'Escolha o tipo de despesa' }),
     name: z.string().trim().min(1, 'Nome é obrigatório').max(120, 'Nome muito longo'),
     memberId: z.string().min(1, 'Selecione o membro'),
     dueDay: z
@@ -38,7 +41,7 @@ const CreateFixedExpenseFormSchema = z
     if (data.startMode === 'date' && !data.firstDueDate) {
       ctx.addIssue({ code: 'custom', path: ['firstDueDate'], message: 'Informe a data' })
     }
-    if (data.kind !== 'installment') return
+    if (data.type !== 'installment') return
 
     const count = data.installmentsCount
     if (count === undefined || !Number.isInteger(count) || count < 1 || count > MAX_INSTALLMENTS) {
@@ -66,7 +69,7 @@ export function resolveFirstDueDate(
   values: Partial<
     Pick<
       CreateFixedExpenseFormValues,
-      'kind' | 'dueDay' | 'startMode' | 'firstDueDate' | 'paidInstallments'
+      'type' | 'dueDay' | 'startMode' | 'firstDueDate' | 'paidInstallments'
     >
   >,
   today: Date = new Date(),
@@ -74,9 +77,36 @@ export function resolveFirstDueDate(
   if (values.startMode === 'date') return values.firstDueDate ?? null
   const dueDay = values.dueDay
   if (dueDay === undefined || !Number.isInteger(dueDay) || dueDay < 1 || dueDay > 31) return null
-  return values.kind === 'installment'
+  return values.type === 'installment'
     ? firstDueFromPaid(today, dueDay, values.paidInstallments ?? 0)
     : nextDueOnOrAfter(today, dueDay)
+}
+
+/** Api payload for validated form values; the screen type becomes `kind` + `variableAmount`. */
+export function toCreateRequest(
+  values: CreateFixedExpenseFormValues,
+  today: Date = new Date(),
+): CreateFixedExpenseRequest | null {
+  const amount = formatValueToCents(values.amount)
+  const firstDueDate = resolveFirstDueDate(values, today)
+  if (amount === null || !firstDueDate) return null
+
+  const { kind, variableAmount } = fromExpenseType(values.type)
+  const isInstallment = kind === 'installment'
+  const paid = isInstallment && values.startMode === 'auto' ? (values.paidInstallments ?? 0) : 0
+
+  return {
+    name: values.name,
+    memberId: values.memberId,
+    kind,
+    variableAmount: variableAmount || undefined,
+    // Months without the due day (e.g. 31 in February) clamp to month end on the api
+    dueDay: values.dueDay,
+    firstDueDate: toIsoDate(firstDueDate),
+    installmentsCount: isInstallment ? values.installmentsCount : undefined,
+    paidInstallments: paid > 0 ? paid : undefined,
+    amount,
+  }
 }
 
 export function useCreateFixedExpenseForm({ onCreated }: { onCreated?: () => void } = {}) {
@@ -85,7 +115,6 @@ export function useCreateFixedExpenseForm({ onCreated }: { onCreated?: () => voi
   const form = useForm<CreateFixedExpenseFormValues>({
     resolver: zodResolver(CreateFixedExpenseFormSchema),
     defaultValues: {
-      kind: 'installment',
       startMode: 'auto',
       name: '',
       memberId: '',
@@ -95,24 +124,10 @@ export function useCreateFixedExpenseForm({ onCreated }: { onCreated?: () => voi
   })
 
   async function onSubmit(values: CreateFixedExpenseFormValues) {
-    const amount = formatValueToCents(values.amount)
-    const firstDueDate = resolveFirstDueDate(values)
-    if (amount === null || !firstDueDate) return // unreachable: validated by the schema
+    const request = toCreateRequest(values)
+    if (!request) return // unreachable: validated by the schema
 
-    const isInstallment = values.kind === 'installment'
-    const paid = isInstallment && values.startMode === 'auto' ? (values.paidInstallments ?? 0) : 0
-
-    await mutateAsync({
-      name: values.name,
-      memberId: values.memberId,
-      kind: values.kind,
-      // Months without the due day (e.g. 31 in February) clamp to month end on the api
-      dueDay: values.dueDay,
-      firstDueDate: toIsoDate(firstDueDate),
-      installmentsCount: isInstallment ? values.installmentsCount : undefined,
-      paidInstallments: paid > 0 ? paid : undefined,
-      amount,
-    })
+    await mutateAsync(request)
     form.reset()
     onCreated?.()
   }

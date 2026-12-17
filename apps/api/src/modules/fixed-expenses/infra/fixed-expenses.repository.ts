@@ -16,6 +16,7 @@ import type {
 } from '@/modules/fixed-expenses/domain/repositories/fixed-expenses.repository.interface'
 import type {
   EstimatePropagation,
+  InstallmentAmountUpdate,
   ScheduleEntry,
   ScheduleInstallment,
 } from '@/modules/fixed-expenses/domain/schedule'
@@ -26,6 +27,7 @@ const expenseColumns = {
   name: fixedExpenses.name,
   kind: fixedExpenses.kind,
   endedOn: fixedExpenses.endedOn,
+  variableAmount: fixedExpenses.variableAmount,
   memberId: fixedExpenses.memberId,
   memberName: members.name,
   dueDay: fixedExpenses.dueDay,
@@ -61,6 +63,7 @@ export class FixedExpensesRepository implements IFixedExpensesRepository {
       memberId: string
       name: string
       kind: FixedExpenseKind
+      variableAmount: boolean
       dueDay: number
       firstDueDate: string
       installmentsCount: number | null
@@ -125,7 +128,7 @@ export class FixedExpensesRepository implements IFixedExpensesRepository {
     fixedExpenseId: string,
     number: number,
     patch: InstallmentPatch,
-    propagation: EstimatePropagation | null,
+    propagation: EstimatePropagation | InstallmentAmountUpdate[] | null,
   ): Promise<void> {
     await this.db.transaction(async tx => {
       if (Object.keys(patch).length > 0) {
@@ -141,7 +144,21 @@ export class FixedExpensesRepository implements IFixedExpensesRepository {
       }
 
       // Guards re-check the snapshot rule so a concurrent confirmation/payment is never overwritten
-      if (propagation) {
+      if (Array.isArray(propagation)) {
+        for (const update of propagation) {
+          await tx
+            .update(fixedExpenseInstallments)
+            .set({ amount: update.amount })
+            .where(
+              and(
+                eq(fixedExpenseInstallments.fixedExpenseId, fixedExpenseId),
+                eq(fixedExpenseInstallments.number, update.number),
+                eq(fixedExpenseInstallments.isEstimated, true),
+                isNull(fixedExpenseInstallments.paidAt),
+              ),
+            )
+        }
+      } else if (propagation) {
         await tx
           .update(fixedExpenseInstallments)
           .set({ amount: propagation.amount })
@@ -189,6 +206,7 @@ export class FixedExpensesRepository implements IFixedExpensesRepository {
         ...installmentColumns,
         name: fixedExpenses.name,
         kind: fixedExpenses.kind,
+        variableAmount: fixedExpenses.variableAmount,
         installmentsCount: fixedExpenses.installmentsCount,
       })
       .from(fixedExpenseInstallments)
@@ -206,6 +224,7 @@ export class FixedExpensesRepository implements IFixedExpensesRepository {
       fixedExpenseId: row.fixedExpenseId,
       name: row.name,
       kind: row.kind,
+      variableAmount: row.variableAmount,
       installmentsCount: row.installmentsCount,
       installment: toScheduleInstallment(row),
     }))
@@ -217,6 +236,7 @@ export class FixedExpensesRepository implements IFixedExpensesRepository {
         id: fixedExpenses.id,
         dueDay: fixedExpenses.dueDay,
         firstDueDate: fixedExpenses.firstDueDate,
+        variableAmount: fixedExpenses.variableAmount,
       })
       .from(fixedExpenses)
       .where(
@@ -233,6 +253,7 @@ export class FixedExpensesRepository implements IFixedExpensesRepository {
         fixedExpenseId: fixedExpenseInstallments.fixedExpenseId,
         number: fixedExpenseInstallments.number,
         amount: fixedExpenseInstallments.amount,
+        isEstimated: fixedExpenseInstallments.isEstimated,
       })
       .from(fixedExpenseInstallments)
       .where(
@@ -248,12 +269,35 @@ export class FixedExpensesRepository implements IFixedExpensesRepository {
         dueDay: expense.dueDay,
         existing: existing.filter(i => i.fixedExpenseId === expense.id),
         untilDate,
+        variableAmount: expense.variableAmount,
       }).map(entry => ({ ...entry, fixedExpenseId: expense.id })),
     )
     if (missing.length === 0) return
 
     // Concurrent readers may race to generate the same month: the unique (expense, number) wins
     await this.db.insert(fixedExpenseInstallments).values(missing).onConflictDoNothing()
+  }
+
+  async applyKindSwitch(
+    id: string,
+    data: { variableAmount: boolean; name?: string; memberId?: string },
+    updates: InstallmentAmountUpdate[],
+  ): Promise<void> {
+    await this.db.transaction(async tx => {
+      await tx.update(fixedExpenses).set(data).where(eq(fixedExpenses.id, id))
+      for (const update of updates) {
+        await tx
+          .update(fixedExpenseInstallments)
+          .set({ amount: update.amount, isEstimated: update.isEstimated })
+          .where(
+            and(
+              eq(fixedExpenseInstallments.fixedExpenseId, id),
+              eq(fixedExpenseInstallments.number, update.number),
+              isNull(fixedExpenseInstallments.paidAt),
+            ),
+          )
+      }
+    })
   }
 
   async endRecurring(id: string, lastDueDate: string): Promise<void> {

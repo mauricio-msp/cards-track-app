@@ -30,6 +30,7 @@ export class GetMemberFixedExpensesUseCase {
       fixedExpenseId: row.fixedExpenseId,
       name: row.name,
       kind: row.kind,
+      variableAmount: row.variableAmount,
       installmentsCount: row.installmentsCount,
       installment: toInstallmentView(row.installment),
     }))

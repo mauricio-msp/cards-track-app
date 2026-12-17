@@ -15,6 +15,7 @@ export const FixedExpenseSummarySchema = z.object({
   id: z.string(),
   name: z.string(),
   kind: FixedExpenseKindSchema,
+  variableAmount: z.boolean(),
   endedOn: z.string().nullable(),
   memberId: z.string(),
   memberName: z.string(),
@@ -33,6 +34,7 @@ export const MemberFixedExpenseItemSchema = z.object({
   fixedExpenseId: z.string(),
   name: z.string(),
   kind: FixedExpenseKindSchema,
+  variableAmount: z.boolean(),
   installmentsCount: z.number().nullable(),
   installment: FixedExpenseInstallmentSchema,
 })

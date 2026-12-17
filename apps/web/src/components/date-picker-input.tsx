@@ -6,6 +6,7 @@ import { ptBR } from 'react-day-picker/locale'
 import { Button } from '@/components/ui/button'
 import { Calendar } from '@/components/ui/calendar'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { calendarNavRange } from '@/lib/calendar'
 import { cn } from '@/lib/utils'
 
 /** shadcn date picker (Popover + Calendar, pt-BR) used instead of the native `type="date"` input. */
@@ -54,6 +55,7 @@ export function DatePickerInput({
           selected={value}
           defaultMonth={value ?? defaultMonth}
           captionLayout="dropdown"
+          {...calendarNavRange()}
           disabled={disabledDays}
           onSelect={date => {
             onChange(date)

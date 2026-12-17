@@ -26,6 +26,8 @@ export const createFixedExpenseDto = z
     name: z.string().trim().min(1, 'Nome é obrigatório').max(120, 'Nome muito longo'),
     // installment = N parcelas (financiamento); recurring = todo mês, sem fim (internet, aluguel)
     kind: fixedExpenseKindSchema.optional().default('installment'),
+    /** Recurring only: amount changes every month (power, water) and future months stay estimated */
+    variableAmount: z.boolean({ error: 'Valor variável inválido' }).optional().default(false),
     dueDay: z
       .number({ error: 'Dia de vencimento inválido' })
       .int('Dia de vencimento inválido')
@@ -58,6 +60,13 @@ export const createFixedExpenseDto = z
         message: 'Parcelas pagas não pode passar do total de parcelas',
       })
     }
+    if (data.variableAmount && data.kind !== 'recurring') {
+      ctx.addIssue({
+        code: 'custom',
+        path: ['variableAmount'],
+        message: 'Valor variável só vale para despesa recorrente',
+      })
+    }
     if (data.kind === 'installment' && data.installmentsCount === undefined) {
       ctx.addIssue({
         code: 'custom',
@@ -76,19 +85,28 @@ export const updateFixedExpenseDto = z
   .object({
     name: z.string().trim().min(1, 'Nome é obrigatório').max(120, 'Nome muito longo').optional(),
     memberId: z.string().uuid('Membro inválido').optional(),
+    /** Recurring only: switches between fixed and variable amount */
+    variableAmount: z.boolean({ error: 'Valor variável inválido' }).optional(),
   })
-  .refine(data => data.name !== undefined || data.memberId !== undefined, {
-    message: 'Informe ao menos um campo para atualizar',
-  })
+  .refine(
+    data =>
+      data.name !== undefined || data.memberId !== undefined || data.variableAmount !== undefined,
+    { message: 'Informe ao menos um campo para atualizar' },
+  )
 
 export const updateFixedExpenseInstallmentDto = z
   .object({
     amount: amountInCents.optional(),
     paid: z.boolean().optional(),
+    /** Variable bills only: the real due date of this month (power never falls on a fixed day) */
+    dueDate: isoDate.optional(),
   })
-  .refine(data => data.amount !== undefined || data.paid !== undefined, {
-    message: 'Informe o valor ou o status de pagamento',
-  })
+  .refine(
+    data => data.amount !== undefined || data.paid !== undefined || data.dueDate !== undefined,
+    {
+      message: 'Informe o valor ou o status de pagamento',
+    },
+  )
 
 export const memberFixedExpensesQueryDto = z.object({
   month: z.coerce
@@ -125,6 +143,7 @@ export const fixedExpenseSummaryResponse = z.object({
   id: z.string(),
   name: z.string(),
   kind: fixedExpenseKindSchema,
+  variableAmount: z.boolean(),
   endedOn: z.string().nullable(),
   memberId: z.string(),
   memberName: z.string(),
@@ -146,10 +165,20 @@ export const fixedExpenseSummaryResponse = z.object({
     .nullable(),
 })
 
+export const pendingEstimateResponse = z.object({
+  fixedExpenseId: z.string(),
+  name: z.string(),
+  number: z.number(),
+  dueDate: z.string(),
+  amount: z.number(),
+  isOverdue: z.boolean(),
+})
+
 export const memberFixedExpenseItemResponse = z.object({
   fixedExpenseId: z.string(),
   name: z.string(),
   kind: fixedExpenseKindSchema,
+  variableAmount: z.boolean(),
   installmentsCount: z.number().nullable(),
   installment: installmentResponse,
 })
@@ -162,3 +191,4 @@ export type MemberFixedExpensesQuery = z.infer<typeof memberFixedExpensesQueryDt
 export type FixedExpenseSummary = z.infer<typeof fixedExpenseSummaryResponse>
 export type InstallmentView = z.infer<typeof installmentResponse>
 export type MemberFixedExpenseItem = z.infer<typeof memberFixedExpenseItemResponse>
+export type PendingEstimateView = z.infer<typeof pendingEstimateResponse>

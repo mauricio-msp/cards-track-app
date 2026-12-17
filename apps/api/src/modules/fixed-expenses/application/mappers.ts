@@ -1,5 +1,9 @@
 import type { FixedExpenseWithInstallments } from '@/modules/fixed-expenses/domain/repositories/fixed-expenses.repository.interface'
-import { type ScheduleInstallment, summarize } from '@/modules/fixed-expenses/domain/schedule'
+import {
+  RECURRING_SUMMARY_BILLS,
+  type ScheduleInstallment,
+  summarize,
+} from '@/modules/fixed-expenses/domain/schedule'
 import type {
   FixedExpenseSummary,
   InstallmentView,
@@ -16,12 +20,16 @@ export function toInstallmentView(installment: ScheduleInstallment): Installment
 }
 
 export function toSummary(expense: FixedExpenseWithInstallments): FixedExpenseSummary {
-  const summary = summarize(expense.installments)
+  const summary = summarize(
+    expense.installments,
+    expense.kind === 'recurring' ? { pendingLimit: RECURRING_SUMMARY_BILLS } : {},
+  )
 
   return {
     id: expense.id,
     name: expense.name,
     kind: expense.kind,
+    variableAmount: expense.variableAmount,
     endedOn: expense.endedOn,
     memberId: expense.memberId,
     memberName: expense.memberName,

@@ -8,6 +8,7 @@ import { HiddenValue } from '@/components/ui/hidden-value'
 import { Progress } from '@/components/ui/progress'
 import { EditFixedExpenseDialog } from '@/features/fixed-expenses/components/edit-fixed-expense-dialog'
 import { EndRecurringDialog } from '@/features/fixed-expenses/components/end-recurring-dialog'
+import { ExpenseTypeBadge } from '@/features/fixed-expenses/components/expense-type-badge'
 import { FixedExpenseSchedule } from '@/features/fixed-expenses/components/fixed-expense-schedule'
 import {
   useDeleteFixedExpense,
@@ -65,7 +66,7 @@ export function FixedExpenseDetailPage({ id }: { id: string }) {
               Marcar vencidas como pagas
             </Button>
           )}
-          <EditFixedExpenseDialog expense={expense}>
+          <EditFixedExpenseDialog expense={expense} installments={installments}>
             <Button variant="outline">
               <PencilLine />
               Editar
@@ -91,15 +92,21 @@ export function FixedExpenseDetailPage({ id }: { id: string }) {
         className="flex flex-col gap-4 rounded-2xl border bg-card p-4"
       >
         <div>
-          <h1 id="fixed-expense-title" className="text-xl font-semibold">
-            {expense.name}
-          </h1>
+          <div className="flex flex-wrap items-center gap-2">
+            <h1 id="fixed-expense-title" className="text-xl font-semibold">
+              {expense.name}
+            </h1>
+            <ExpenseTypeBadge kind={expense.kind} variableAmount={expense.variableAmount} />
+          </div>
           <p className="text-sm text-muted-foreground">
-            {expense.memberName} · vence todo dia {expense.dueDay}
+            {expense.memberName} ·{' '}
+            {expense.variableAmount
+              ? `vence por volta do dia ${expense.dueDay}`
+              : `vence todo dia ${expense.dueDay}`}
             {recurring
               ? expense.endedOn
-                ? ` · recorrente, encerrada em ${formatIsoDate(expense.endedOn)}`
-                : ' · recorrente, sem data de término'
+                ? ` · encerrada em ${formatIsoDate(expense.endedOn)}`
+                : ' · sem data de término'
               : lastDueDate && ` · termina em ${formatIsoDate(lastDueDate)}`}
           </p>
         </div>
@@ -125,7 +132,8 @@ export function FixedExpenseDetailPage({ id }: { id: string }) {
           </div>
           <div>
             <dt className="text-muted-foreground">
-              Saldo restante{expense.hasEstimatedRemaining && ' (estimado)'}
+              {recurring ? 'Próximas 12 contas' : 'Saldo restante'}
+              {expense.hasEstimatedRemaining && ' (estimado)'}
             </dt>
             <dd className="text-lg font-semibold tabular-nums">
               <HiddenValue placeholder="****">
@@ -135,7 +143,9 @@ export function FixedExpenseDetailPage({ id }: { id: string }) {
           </div>
           {expense.nextInstallment && (
             <div>
-              <dt className="text-muted-foreground">Próxima parcela</dt>
+              <dt className="text-muted-foreground">
+                {recurring ? 'Próxima conta' : 'Próxima parcela'}
+              </dt>
               <dd className="text-lg font-semibold tabular-nums">
                 {formatIsoDate(expense.nextInstallment.dueDate)}
               </dd>
@@ -148,6 +158,8 @@ export function FixedExpenseDetailPage({ id }: { id: string }) {
         fixedExpenseId={expense.id}
         installments={installments}
         recurring={recurring}
+        name={expense.name}
+        variableAmount={expense.variableAmount}
       />
 
       <ActionAlertDialog
