@@ -33,10 +33,6 @@ vi.mock('@/features/credit-card/hooks', async importOriginal => ({
   ...(await importOriginal<typeof import('@/features/credit-card/hooks')>()),
   useInvoice: () => ({ data: state.invoice }),
   useCardPurchases: () => ({ data: { purchases: [{}, {}, {}] } }),
-  useInvoicePaymentSummary: () => ({ data: { members: [] } }),
-}))
-vi.mock('@/features/credit-card/components/invoice-payment-summary-dialog', () => ({
-  InvoicePaymentSummaryDialog: () => null,
 }))
 
 function renderTotal(data: Invoice) {

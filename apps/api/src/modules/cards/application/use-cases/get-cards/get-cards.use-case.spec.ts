@@ -19,7 +19,6 @@ const makeRepo = (overrides: Partial<ICardsRepository> = {}): ICardsRepository =
       .fn()
       .mockResolvedValue({ closedAt: null, grossTotal: 420000, paymentsTotal: 0 }),
     findMonthTotalAmount: vi.fn(),
-    findInvoicePaymentSummary: vi.fn(),
     ...overrides,
   }) as ICardsRepository
 

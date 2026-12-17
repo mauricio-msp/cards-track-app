@@ -24,7 +24,6 @@ export {
   useCardPurchases,
   useCreatePurchase,
   useDeletePurchase,
-  useInvoicePaymentSummary,
   useMonthTotalAmountCard,
   useRevertAnticipation,
   useUpdatePurchase,

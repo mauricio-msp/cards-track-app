@@ -21,7 +21,6 @@ const makeRepo = (overrides: Partial<ICardsRepository> = {}): ICardsRepository =
     findPaymentsTotalFromPeriod: vi.fn(),
     findInvoiceSnapshot: vi.fn(),
     findMonthTotalAmount: vi.fn(),
-    findInvoicePaymentSummary: vi.fn(),
     ...overrides,
   }) as ICardsRepository
 

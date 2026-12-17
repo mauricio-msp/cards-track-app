@@ -36,16 +36,6 @@ export type CardPurchase = {
   members: CardPurchaseMember[]
 }
 
-export type MemberPaymentSummary = {
-  id: string
-  name: string
-  relationship: string
-  totalOwed: number
-  totalPaid: number
-  remaining: number
-  isLate: boolean | null
-}
-
 /** Raw data of one invoice needed to derive its status */
 export type InvoiceSnapshot = {
   closedAt: string | null
@@ -74,11 +64,6 @@ export interface ICardsRepository {
   findInvoiceSnapshot(cardId: string, month: number, year: number): Promise<InvoiceSnapshot>
   findTotalAmountUsed(cardId: string, targetMonth: number, targetYear: number): Promise<number>
   findMonthTotalAmount(cardId: string, targetMonth: number, targetYear: number): Promise<number>
-  findInvoicePaymentSummary(
-    cardId: string,
-    targetMonth: number,
-    targetYear: number,
-  ): Promise<MemberPaymentSummary[]>
   /** hasDiscount: some anticipated installment was paid with a discount (original_amount set). */
   findAnticipatedPurchaseMembers(cardId: string): Promise<{ id: string; hasDiscount: boolean }[]>
   getAnticipationAnchors(pmId: string): Promise<{ month: number; year: number; count: number }[]>
