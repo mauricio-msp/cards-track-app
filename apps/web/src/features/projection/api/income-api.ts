@@ -29,7 +29,14 @@ export type IncomeSettingsPatch = {
   calculateTaxes?: boolean
   dependents?: number
   salaryPayDay?: number | null
-  savingsBalance?: number
+  /** null stops tracking the reserve (no limit) */
+  emergencyReserve?: number | null
+  /** On salary day, what is left in the account goes to the reserve */
+  saveSurplus?: boolean
+  /** Hundredths of a percent (1490 = 14,90% a year); null = no yield */
+  cdiAnnualRate?: number | null
+  /** Hundredths of a percent (10000 = 100% of the CDI) */
+  cdiPercentage?: number | null
 }
 
 export async function updateIncomeSettings(patch: IncomeSettingsPatch) {

@@ -34,8 +34,11 @@ export type IncomeSettingsRecord = {
   calculateTaxes: boolean
   dependents: number
   salaryPayDay: number | null
-  savingsBalance: number
   balanceDate: string | null
+  emergencyReserve: number | null
+  saveSurplus: boolean
+  cdiAnnualRate: number | null
+  cdiPercentage: number | null
 }
 
 /** Write methods scoped by owner return false when nothing matched (not found / not owned). */

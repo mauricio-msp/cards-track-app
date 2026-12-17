@@ -1,6 +1,8 @@
 import { ChevronLeft, ChevronRight, Plus, Settings2, Wallet } from 'lucide-react'
 import { useMemo, useState } from 'react'
 
+import { NAV_ITEMS } from '@/components/navigates/nav-items'
+import { PageHeader } from '@/components/page-header'
 import { Button } from '@/components/ui/button'
 import {
   Empty,
@@ -12,7 +14,6 @@ import {
 } from '@/components/ui/empty'
 import { HiddenValue } from '@/components/ui/hidden-value'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import { formatIsoDate } from '@/features/fixed-expenses/lib/schedule'
 import { ExtraIncomeDialog } from '@/features/projection/components/extra-income-dialog'
 import { ExtraIncomesList } from '@/features/projection/components/extra-incomes-list'
 import { IncomeSettingsDialog } from '@/features/projection/components/income-settings-dialog'
@@ -42,7 +43,7 @@ function shiftPeriod(month: number, year: number, delta: number) {
 export function ProjectionPage() {
   usePrefetchIncome()
   const {
-    data: { months, memberId, balanceDate },
+    data: { months, memberId, reserveRule },
   } = useProjection()
   const {
     data: { salaries, settings },
@@ -60,6 +61,10 @@ export function ProjectionPage() {
       ),
     [view, months],
   )
+
+  // An informed reserve is known from the balance date on (RF-9); null = never informed
+  const reserveTrackedFrom =
+    settings.emergencyReserve !== null ? (settings.balanceDate ?? null) : null
 
   const first = months[0]
   const last = months.at(-1)
@@ -91,17 +96,16 @@ export function ProjectionPage() {
   }
 
   return (
-    <div className="flex flex-col gap-4 p-4 pt-0 min-w-0">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div>
-          <h1 className="text-xl font-semibold">Projeção mensal</h1>
-          <p className="text-sm text-muted-foreground">
-            Salário contra cartões e despesas fixas
-            {settings.memberName ? ` de ${settings.memberName}` : ''}.
-            {!memberId && ' Defina "meu membro" para incluir despesas.'}
-          </p>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
+    <div className="flex min-w-0 flex-col gap-4 p-4 pt-0">
+      <PageHeader>
+        <PageHeader.Icon icon={NAV_ITEMS.projection.icon} />
+        <PageHeader.Title>Projeção mensal</PageHeader.Title>
+        <PageHeader.Description>
+          Salário contra cartões e despesas fixas
+          {settings.memberName ? ` de ${settings.memberName}` : ''}.
+          {!memberId && ' Defina "meu membro" para incluir despesas.'}
+        </PageHeader.Description>
+        <PageHeader.Action className="flex-wrap">
           <ExtraIncomeDialog>
             <Button variant="outline">
               <Plus />
@@ -114,8 +118,8 @@ export function ProjectionPage() {
               Configurar renda
             </Button>
           </IncomeSettingsDialog>
-        </div>
-      </div>
+        </PageHeader.Action>
+      </PageHeader>
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Tabs value={scenario} onValueChange={value => setScenario(value as Scenario)}>
@@ -157,27 +161,47 @@ export function ProjectionPage() {
         )}
       </div>
 
-      <p className="text-sm text-muted-foreground">
-        Saldo em conta em{' '}
-        {formatIsoDate(
-          balanceDate.endsWith('-00') ? balanceDate.replace('-00', '-01') : balanceDate,
-        )}
-        :{' '}
-        <span className="font-medium text-foreground tabular-nums">
-          <HiddenValue placeholder="****">
-            {formatPrice((months[0]?.withExtras.openingBalance ?? 0) / 100)}
-          </HiddenValue>
-        </span>
-        {' · '}contas até essa data já consideradas pagas
-      </p>
+      {first && (
+        <p className="text-sm text-muted-foreground">
+          {MONTHS[first.month]}/{first.year} começa com{' '}
+          <span className="font-medium text-foreground tabular-nums">
+            <HiddenValue placeholder="****">
+              {formatPrice((view[0]?.openingBalance ?? 0) / 100)}
+            </HiddenValue>
+          </span>
+          , o que entrou em {MONTHS[(first.month + 11) % 12].toLowerCase()} (
+          {scenario === 'with' ? 'salário e rendas extras' : 'só o salário'})
+          {view[0] && view[0].reserveOpening !== null && (
+            <>
+              {' · '}reserva{' '}
+              <span className="font-medium text-foreground tabular-nums">
+                <HiddenValue placeholder="****">
+                  {formatPrice(view[0].reserveOpening / 100)}
+                </HiddenValue>
+              </span>
+            </>
+          )}
+          {' · '}o que faltar sai da reserva
+        </p>
+      )}
 
-      <ProjectionSummaryCards summary={summary} extrasCounted={scenario === 'with'} />
+      <ProjectionSummaryCards
+        summary={summary}
+        extrasCounted={scenario === 'with'}
+        reserveTrackedFrom={reserveTrackedFrom}
+        reserveRule={reserveRule}
+      />
 
       {/* Same 4-column grid as the summary cards: content spans 3, extras list spans 1 */}
       <div className="grid gap-4 xl:grid-cols-4">
-        <div className="flex flex-col gap-4 min-w-0 xl:col-span-3">
+        <div className="flex min-w-0 flex-col gap-4 xl:col-span-3">
           <ProjectionChart months={view} />
-          <ProjectionTable months={view} onSelect={setSelected} />
+          <ProjectionTable
+            months={view}
+            onSelect={setSelected}
+            reserveTrackedFrom={reserveTrackedFrom}
+            reserveRule={reserveRule}
+          />
         </div>
         {/* Direct grid child: fills the 4th column and stretches to the content height */}
         <ExtraIncomesList />

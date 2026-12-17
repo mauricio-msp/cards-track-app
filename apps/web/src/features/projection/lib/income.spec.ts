@@ -2,7 +2,16 @@ import { describe, expect, it } from 'vitest'
 
 import type { Salary } from '@/features/projection/api/schemas'
 
-import { salaryFor, suggestExtraIncome, thirteenthInstallmentOf } from './income'
+import {
+  applyPercentMask,
+  checkYieldRates,
+  formatPercent,
+  hundredthsToPercentInput,
+  percentToHundredths,
+  salaryFor,
+  suggestExtraIncome,
+  thirteenthInstallmentOf,
+} from './income'
 
 const version = (overrides: Partial<Salary>): Salary => ({
   id: 'a',
@@ -54,5 +63,54 @@ describe('thirteenthInstallmentOf', () => {
   it('treats December entries as the 2nd installment', () => {
     expect(thirteenthInstallmentOf(11)).toBe(2)
     expect(thirteenthInstallmentOf(10)).toBe(1)
+  })
+})
+
+describe('percent input (CDI rates)', () => {
+  it.each([
+    ['', ''],
+    ['abc', ''],
+    ['1', '0,01'],
+    ['1490', '14,90'],
+    ['14,9', '1,49'],
+    ['14,90', '14,90'],
+    ['10000', '100,00'],
+    ['0001490', '14,90'],
+    ['12345678', '1234,56'],
+  ])('masks %o as %o', (raw, masked) => {
+    expect(applyPercentMask(raw)).toBe(masked)
+  })
+
+  it('converts the masked value to hundredths of a percent and back', () => {
+    expect(percentToHundredths('14,90')).toBe(1490)
+    expect(percentToHundredths('100,00')).toBe(10000)
+    expect(percentToHundredths('')).toBeNull()
+    expect(hundredthsToPercentInput(1490)).toBe('14,90')
+    expect(hundredthsToPercentInput(null)).toBe('')
+  })
+
+  it('formats a rate for labels without trailing zeros', () => {
+    expect(formatPercent(10000)).toBe('100%')
+    expect(formatPercent(1490)).toBe('14,9%')
+    expect(formatPercent(10250)).toBe('102,5%')
+  })
+})
+
+describe('checkYieldRates', () => {
+  it('accepts both rates or none', () => {
+    expect(checkYieldRates(null, null)).toBeNull()
+    expect(checkYieldRates(1490, 10000)).toBeNull()
+    expect(checkYieldRates(10000, 100000)).toBeNull()
+  })
+
+  const MISSING = 'Informe o CDI e quanto a reserva rende dele, ou deixe os dois vazios'
+  it.each([
+    [1490, null, 'cdiPercentage', MISSING],
+    [null, 10000, 'cdiAnnualRate', MISSING],
+    [0, 10000, 'cdiAnnualRate', 'CDI ao ano deve ficar entre 0,01% e 100%'],
+    [10001, 10000, 'cdiAnnualRate', 'CDI ao ano deve ficar entre 0,01% e 100%'],
+    [1490, 100001, 'cdiPercentage', 'Rende do CDI deve ficar entre 0,01% e 1000%'],
+  ])('rejects %o / %o on %s', (cdi, share, field, message) => {
+    expect(checkYieldRates(cdi, share)).toEqual({ field, message })
   })
 })

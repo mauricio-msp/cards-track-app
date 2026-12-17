@@ -49,3 +49,59 @@ export function suggestExtraIncome(
       return []
   }
 }
+
+const PERCENT_MAX_DIGITS = 6 // up to 9999,99
+
+/** Masks a percentage typed as digits, two decimals with a comma ("1490" → "14,90"). */
+export function applyPercentMask(raw: string): string {
+  const digits = raw
+    .replace(/\D/g, '')
+    .replace(/^0+(?=\d)/, '')
+    .slice(0, PERCENT_MAX_DIGITS)
+  if (!digits) return ''
+  const padded = digits.padStart(3, '0')
+  return `${padded.slice(0, -2)},${padded.slice(-2)}`
+}
+
+/** "14,90" → 1490 (hundredths of a percent); empty → null. */
+export function percentToHundredths(masked: string): number | null {
+  const digits = masked.replace(/\D/g, '')
+  return digits ? Number(digits) : null
+}
+
+/** 1490 → "14,90"; null → "" (input value). */
+export function hundredthsToPercentInput(value: number | null): string {
+  return value === null ? '' : applyPercentMask(String(value))
+}
+
+/** 10000 → "100%", 1490 → "14,9%" (labels; no trailing zeros). */
+export function formatPercent(hundredths: number): string {
+  return `${(hundredths / 100).toLocaleString('pt-BR', { maximumFractionDigits: 2 })}%`
+}
+
+// Same limits as the api (hundredths of a percent): CDI up to 100% a year, share up to 1000%
+const MAX_CDI_ANNUAL_RATE = 10000
+const MAX_CDI_PERCENTAGE = 100000
+
+export type YieldRatesError = { field: 'cdiAnnualRate' | 'cdiPercentage'; message: string }
+
+/**
+ * Both rates or none: one alone would yield nothing. Returns the field to fix and why, if any
+ * (the missing one, or the one out of the api range).
+ */
+export function checkYieldRates(
+  cdiRate: number | null,
+  cdiPercentage: number | null,
+): YieldRatesError | null {
+  if (cdiRate === null && cdiPercentage === null) return null
+  const missing = 'Informe o CDI e quanto a reserva rende dele, ou deixe os dois vazios'
+  if (cdiRate === null) return { field: 'cdiAnnualRate', message: missing }
+  if (cdiPercentage === null) return { field: 'cdiPercentage', message: missing }
+  if (cdiRate <= 0 || cdiRate > MAX_CDI_ANNUAL_RATE) {
+    return { field: 'cdiAnnualRate', message: 'CDI ao ano deve ficar entre 0,01% e 100%' }
+  }
+  if (cdiPercentage <= 0 || cdiPercentage > MAX_CDI_PERCENTAGE) {
+    return { field: 'cdiPercentage', message: 'Rende do CDI deve ficar entre 0,01% e 1000%' }
+  }
+  return null
+}

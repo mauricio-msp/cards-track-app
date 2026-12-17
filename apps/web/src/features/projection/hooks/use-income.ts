@@ -71,6 +71,18 @@ export function useProjection() {
 }
 
 /** Vacation receipt estimate for a valid period (non-suspense: feeds an editable suggestion). */
+/** Current calendar month of the projection (preview inside the settings dialog). */
+export function useCurrentMonthProjection() {
+  const now = new Date()
+  const month = now.getMonth()
+  const year = now.getFullYear()
+  return useQuery({
+    queryKey: incomeKeys.projectionPeriod(month, year),
+    queryFn: () => getProjection({ month, year }),
+    select: data => data.months[0] ?? null,
+  })
+}
+
 export function useVacationEstimate(period: { startDate: string; endDate: string } | null) {
   return useQuery({
     queryKey: ['income', 'vacation-estimate', period?.startDate, period?.endDate],
@@ -97,7 +109,7 @@ function useIncomeMutation<TVariables>(
 }
 
 export const useUpdateIncomeSettings = () =>
-  useIncomeMutation(updateIncomeSettings, { error: 'Falhou ao salvar membro' })
+  useIncomeMutation(updateIncomeSettings, { error: 'Falhou ao salvar configurações' })
 export const useUpsertSalary = () =>
   useIncomeMutation(upsertSalary, { error: 'Falhou ao salvar salário' })
 export const useDeleteSalary = () =>

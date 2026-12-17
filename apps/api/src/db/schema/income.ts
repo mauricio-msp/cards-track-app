@@ -25,9 +25,16 @@ export const incomeSettings = pgTable('income_settings', {
   dependents: integer('dependents').notNull().default(0), // IRRF dependents
   // Salary pay day; null = last business day of the month
   salaryPayDay: integer('salary_pay_day'),
-  // Account balance (cents) on balanceDate: the cash flow starts from it
-  savingsBalance: integer('savings_balance').notNull().default(0),
+  // Day 1 of the month the emergency reserve was informed for: the cash flow starts there
   balanceDate: date('balance_date'),
+  // Emergency reserve balance (cents) on balanceDate: covers shortfalls; null = not tracked
+  emergencyReserve: integer('emergency_reserve'),
+  // On salary day, what is left in the account goes to the emergency reserve
+  saveSurplus: boolean('save_surplus').notNull().default(true),
+  // Annual CDI rate in hundredths of a percent (1490 = 14.90%); null = the reserve does not yield
+  cdiAnnualRate: integer('cdi_annual_rate'),
+  // Share of the CDI the reserve earns, hundredths of a percent (10000 = 100%)
+  cdiPercentage: integer('cdi_percentage'),
   updatedAt: timestamp('updated_at').notNull().defaultNow(),
 })
 

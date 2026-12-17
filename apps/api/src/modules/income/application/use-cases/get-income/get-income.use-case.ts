@@ -26,8 +26,11 @@ export class GetIncomeUseCase {
         memberName: member?.name ?? null,
         ...taxes,
         salaryPayDay: settings?.salaryPayDay ?? null,
-        savingsBalance: settings?.savingsBalance ?? 0,
         balanceDate: settings?.balanceDate ?? null,
+        emergencyReserve: settings?.emergencyReserve ?? null,
+        saveSurplus: settings?.saveSurplus ?? true,
+        cdiAnnualRate: settings?.cdiAnnualRate ?? null,
+        cdiPercentage: settings?.cdiPercentage ?? null,
       },
       // Each version is taxed with the table of the year it starts in
       salaries: salaries.map(salary => ({

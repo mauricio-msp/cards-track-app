@@ -70,8 +70,11 @@ export class IncomeRepository implements IIncomeRepository {
         calculateTaxes: incomeSettings.calculateTaxes,
         dependents: incomeSettings.dependents,
         salaryPayDay: incomeSettings.salaryPayDay,
-        savingsBalance: incomeSettings.savingsBalance,
         balanceDate: incomeSettings.balanceDate,
+        emergencyReserve: incomeSettings.emergencyReserve,
+        saveSurplus: incomeSettings.saveSurplus,
+        cdiAnnualRate: incomeSettings.cdiAnnualRate,
+        cdiPercentage: incomeSettings.cdiPercentage,
       })
       .from(incomeSettings)
       .where(eq(incomeSettings.userId, userId))
